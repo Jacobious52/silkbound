@@ -70,6 +70,22 @@ internal class BossRuleServerAddon : ServerAddon {
             if (others.Length > 0) _sender.SendCollectionData(BossPacketId.CutsceneState, state, others);
         });
         // A mark goes to every other connected player, at most MarkBudget.Max of one player's a session
+        var agreement = new ReloadAgreement();
+        var reloadClock = System.Diagnostics.Stopwatch.StartNew();
+        void ResetAgreement() { lock (agreement) agreement.RosterChanged(); }
+        serverApi.ServerManager.PlayerConnectEvent += _ => ResetAgreement();
+        serverApi.ServerManager.PlayerDisconnectEvent += _ => ResetAgreement();
+        serverApi.ServerManager.ServerShutdownEvent += ResetAgreement;
+        receiver.RegisterPacketHandler<ReloadPoll>(BossPacketId.ReloadPoll, (id, poll) => {
+            if (!System.Guid.TryParseExact(poll.Connection, "N", out _)) return;
+            ReloadView view;
+            lock (agreement) {
+                var roster = serverApi.ServerManager.Players.Select(p => p.Id).ToArray();
+                view = agreement.Poll(id, roster, poll.Round, poll.Vote, poll.Hash, reloadClock.Elapsed.TotalSeconds);
+            }
+            _sender.SendSingleData(BossPacketId.ReloadState, new ReloadState { Connection = poll.Connection, View = view }, id);
+        });
+
         var marks = new MarkBudget();
         var windows = new Dictionary<string, ReportWindow>();
         var order = new Queue<string>();

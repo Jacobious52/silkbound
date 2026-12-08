@@ -224,6 +224,10 @@ internal class BossRuleClientAddon : ClientAddon {
             }
         });
 
+        SessionReload.Send = poll => sender.SendSingleData(BossPacketId.ReloadPoll, poll);
+        receiver.RegisterPacketHandler<ReloadState>(BossPacketId.ReloadState, packet => {
+            if (_connected && packet.Connection == SessionReload.Connection) SessionReload.Receive(packet.View);
+        });
         SharedReports.Notify = message => clientApi.UiManager.ChatBox.AddMessage(message);
         SharedReports.Send = part => sender.SendCollectionData(BossPacketId.Report, part);
         receiver.RegisterPacketHandler<ReportPart>(BossPacketId.Report, SharedReports.Receive);
@@ -260,6 +264,7 @@ internal class BossRuleClientAddon : ClientAddon {
         // Every game holds its own arena's start from entering the room (or joining in it) until the fight starts there.
         // A scene host change does not arm it again: the fight may be on, and the server keeps it
         clientApi.ClientManager.ConnectEvent += () => {
+            SessionReload.Reset();
             _connected = true;
             _wantArm = true;
             Spectate.Leaving = false;
@@ -279,6 +284,7 @@ internal class BossRuleClientAddon : ClientAddon {
         };
         clientApi.ClientManager.DisconnectEvent += () => {
             _connected = false;
+            SessionReload.Reset();
             SharedReports.Reset();
             DialogueHooks.Send = null;
             DropShare.Send = null;

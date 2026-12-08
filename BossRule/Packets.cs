@@ -26,7 +26,9 @@ internal enum BossPacketId {
     CoinFling,
     WorldRumble,
     Rebind,
-    Report
+    Report,
+    ReloadPoll,
+    ReloadState
 }
 
 internal abstract class BossPacket : IPacketData {
@@ -46,6 +48,8 @@ internal abstract class BossPacket : IPacketData {
         // (0.3.21) a collection: two words in one update (a faller's two platforms' resets) both arrive; as single data
         // the second replaced the first (crumble_reset, 2026-11-10_183308)
         BossPacketId.ArenaFollow => new PacketDataCollection<ArenaFollow>(),
+        BossPacketId.ReloadPoll => new ReloadPoll(),
+        BossPacketId.ReloadState => new ReloadState(),
         BossPacketId.Report => new PacketDataCollection<ReportPart>(),
         BossPacketId.Mark => new PacketDataCollection<Mark>(),
         BossPacketId.CutsceneState => new PacketDataCollection<CutsceneState>(),
@@ -533,5 +537,29 @@ internal sealed class ReportPart : BossPacket {
         var length = packet.ReadUShort();
         if (!ReportParts.Valid(Index, Count, length)) throw new System.IO.InvalidDataException("Invalid report part");
         Bytes = packet.ReadBytes(length);
+    }
+}
+
+internal sealed class ReloadPoll : BossPacket {
+    public string Connection = "";
+    public int Round;
+    public ReloadVote Vote;
+    public string Hash = "";
+    public override void WriteData(IPacket packet) { packet.Write(Connection); packet.Write(Round); packet.Write((byte)Vote); packet.Write(Hash); }
+    public override void ReadData(IPacket packet) { Connection = packet.ReadString(); Round = packet.ReadInt(); Vote = (ReloadVote)packet.ReadByte(); Hash = packet.ReadString(); }
+}
+
+internal sealed class ReloadState : BossPacket {
+    public string Connection = "";
+    public ReloadView View = new(0, ReloadPhase.Idle, ReloadAgreement.BuiltIn, "", ReloadResult.Waiting);
+    public override void WriteData(IPacket packet) {
+        packet.Write(Connection);
+        packet.Write(View.Round); packet.Write((byte)View.Phase); packet.Write(View.Stable);
+        packet.Write(View.Target); packet.Write((byte)View.Result);
+    }
+    public override void ReadData(IPacket packet) {
+        Connection = packet.ReadString();
+        View = new(packet.ReadInt(), (ReloadPhase)packet.ReadByte(), packet.ReadString(),
+            packet.ReadString(), (ReloadResult)packet.ReadByte());
     }
 }
