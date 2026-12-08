@@ -1,5 +1,8 @@
 # Changes in this copy of SSMP (branch `coop`)
 
+Input playtest: observe generic PlayMaker action entry at the virtual call site so Mono preserves
+the concrete component type when inventory and bench animation actions run.
+
 Arena playtest: additive enemy registration requires the active room name and an underscore suffix.
 This prevents premature registration when moving from Shellwood_01 to Shellwood_01b.
 

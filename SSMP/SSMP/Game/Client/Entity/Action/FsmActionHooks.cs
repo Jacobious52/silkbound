@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using HutongGames.PlayMaker;
+using Mono.Cecil.Cil;
+using MonoMod.Cil;
 using MonoMod.RuntimeDetour;
 using SSMP.Logging;
 using UnityEngine.SceneManagement;
@@ -32,6 +35,8 @@ internal static class FsmActionHooks {
     /// PlayAudioEventBase's, so each was sent twice and the second copy of a random sound picked its own clip).
     /// </summary>
     private static readonly HashSet<Type> HookedOnEnters;
+    private static readonly HashSet<Type> GenericEntries = new();
+    private static ILHook? _genericEntryHook;
 
     /// <summary>
     /// (coop) Each action without an "OnEnter" of its own: the start time of the state entry its "OnUpdate" last told.
@@ -76,6 +81,12 @@ internal static class FsmActionHooks {
                 // (coop) FsmStateAction's own empty "OnEnter" is every such action's (SpawnObjectFromGlobalPoolOverTimeV2,
                 // the Rock Roller's trail of pops, has none), so its "OnUpdate" tells each state entry once instead
                 Hooks.Add(new Hook(type.GetMethod("OnUpdate")!, OnActionUpdated));
+            } else if (onEnterMethodInfo.DeclaringType!.IsGenericType) {
+                // Mono shares native code between reference-type instantiations. Detouring the
+                // SpriteRenderer specialization also intercepted the bench/UI animator specialization.
+                GenericEntries.Add(type);
+                _genericEntryHook ??= new ILHook(typeof(FsmState).GetMethod("ActivateActions",
+                    BindingFlags.Instance | BindingFlags.NonPublic)!, HookGenericEntryDispatch);
             } else if (HookedOnEnters.Add(onEnterMethodInfo.DeclaringType!)) {
                 Hooks.Add(new Hook(
                     onEnterMethodInfo,
@@ -87,6 +98,17 @@ internal static class FsmActionHooks {
         }
 
         fsmActionHook.HookEvent += action;
+    }
+
+    private static void HookGenericEntryDispatch(ILContext il) {
+        var cursor = new ILCursor(il);
+        cursor.GotoNext(i => i.MatchCallvirt<FsmStateAction>(nameof(FsmStateAction.OnEnter)));
+        cursor.Emit(OpCodes.Dup);
+        cursor.Index++;
+        cursor.EmitDelegate<System.Action<FsmStateAction>>(self => {
+            var type = self.GetType();
+            if (GenericEntries.Contains(type) && TypeEvents.TryGetValue(type, out var hook)) hook.InvokeEvent(self);
+        });
     }
 
     /// <summary>
