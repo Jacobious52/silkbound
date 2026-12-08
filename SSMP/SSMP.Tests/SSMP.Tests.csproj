@@ -19,6 +19,7 @@
         <Compile Include="..\SSMP\Game\Client\ThunkSpark.cs" Link="Linked\ThunkSpark.cs"/>
         <Compile Include="..\SSMP\Game\Client\MapIconRule.cs" Link="Linked\MapIconRule.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\ScentPiles.cs" Link="Linked\ScentPiles.cs"/>
+        <Compile Include="..\SSMP\Game\Client\Entity\SplinterGates.cs" Link="Linked\SplinterGates.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\TemplateRehook.cs" Link="Linked\TemplateRehook.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\LateSilk.cs" Link="Linked\LateSilk.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\LateSpawns.cs" Link="Linked\LateSpawns.cs"/>
