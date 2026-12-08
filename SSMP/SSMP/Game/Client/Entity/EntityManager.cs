@@ -591,7 +591,10 @@ internal class EntityManager {
         var activeScene = SceneManager.GetActiveScene().name;
 
         // Boss/boss-defeated scenes share a name prefix with the base scene; skip unrelated additively-loaded scenes.
-        if (!scene.name.StartsWith(activeScene) || scene.name.Equals(activeScene)) return;
+        // Shellwood_01b is the next room after Shellwood_01. Scanning it here disables its enemies
+        // before OnSceneChanged registers them again and records their initial active state.
+        if (!_netClient.IsConnected || mode != LoadSceneMode.Additive || string.IsNullOrEmpty(activeScene) ||
+            !scene.name.StartsWith(activeScene + "_", StringComparison.Ordinal)) return;
 
         Logger.Info($"Additional scene loaded ({scene.name}), looking for entities");
         FindEntitiesInScene(scene, lateLoad: true);

@@ -1,5 +1,8 @@
 # Changes in this copy of SSMP (branch `coop`)
 
+Arena playtest: additive enemy registration requires the active room name and an underscore suffix.
+This prevents premature registration when moving from Shellwood_01 to Shellwood_01b.
+
 This is a modified copy of [SSMP](https://github.com/Extremelyd1/SSMP), based on its `world-sync` branch
 (commit `b62a2f4`), changed for a group that plays one shared Silksong save. SSMP is licensed under the LGPL-2.1, and
 so is this copy (see `LICENSE`). Every change below was made between 25 and 29 October 2026 and is its own commit on `coop`
