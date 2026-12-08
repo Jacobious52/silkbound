@@ -1,6 +1,6 @@
-# Silkbound 601 debug playtest
+# Silkbound 602 debug playtest
 
-Use 0.3.3601 on every participating computer. In r2modman, create a separate profile, install the Silksong BepInEx pack, then import the 601 r2 ZIP as a local mod. For a manual install, use the Windows Steam package with the existing BepInEx setup. Keep the 505 installation or profile for regular sessions.
+Use 0.3.3602 on every participating computer. In r2modman, create a separate profile, install the Silksong BepInEx pack, then import the 602 r2 ZIP as a local mod. For a manual install, use the Windows Steam package with the existing BepInEx setup. Keep the 505 installation or profile for regular sessions.
 
 ## Capture a multiplayer bug
 
@@ -10,19 +10,23 @@ Compare the scene host with followers. For arena stalls, compare the active wave
 
 ## Reload a multiplayer fix
 
-Both players, including the host, start on 601 in their debug installation or r2modman profile. Start modded once after installing the base plugin. Subsequent module changes can take effect in the running session.
+Both players, including the host, start on 602 in their debug installation or r2modman profile. Start modded once after installing the base plugin. Subsequent module changes can take effect in the running session.
 
-1. Stage the same trusted module on every computer. The file is `BepInEx/config/SilkboundLive/fix.module`. On r2modman use **Settings → Browse profile folder** to reach the active profile. A patch-only local-mod ZIP places its payload under `config/SilkboundLive/fix.module`. To stage it while the manager or game is busy, copy that payload directly into the profile. The manual Steam installation uses the same path relative to the game directory.
-2. Move to a quiet room and stop fighting. Any one player presses **F8** to propose their staged revision. Each other player presses **F8** on their own keyboard after staging. The host participates through their game client too. Chat shows a shortened SHA-256 digest. The comparison uses all 256 bits.
-3. Wait until **every screen** reports `Succeeded` and the same revision before continuing. The server collects approval from the current roster, authorizes local activation, and then requires acknowledgements from everyone. If bytes differ, a player fails to apply, or an acknowledgement times out, check chat and the BepInEx log. Clients reconcile with the last committed module. Joining, leaving, and disconnecting reset the group to built-in, so new players can start with the same baseline.
-4. To revert deliberately, remove the staged file on every PC and repeat F8. If rollback itself fails, restart the affected client before continuing. F9 still collects the active revision on every machine.
+1. Both players press **F8** in a quiet room. The game checks the public 602 release on Jacobious52/silkbound and displays the patch number, description from the filename, and SHA-256 prefix. A player joining a vote looks up that exact revision.
+2. Read the preview and press **F8 again** to approve within 45 seconds. Each machine verifies the download against GitHub's asset digest. The host votes through the same game client. Chat reports success after every player has applied the same revision. Wait for success on both screens before playing.
+3. For a local development build, place trusted bytes in `BepInEx/config/SilkboundLive/fix.module` and use **Shift+F8** on each client. Removing that file and using Shift+F8 proposes the built-in implementation. In r2modman the path is inside the active profile.
+4. A hash mismatch, failed apply, or timeout triggers recovery. Joining or leaving restores the built-in revision. Approved online patches live in memory for the session. A restart or rollback can be necessary for hooks that changed game state.
 
-The first test patch is the compiled example, using the built-in escape threshold. The release includes it as `example-fix.module` for manual staging and as a patch-only r2 ZIP. If a manager preserves a previous config file during an upgrade, replace `fix.module` from the new ZIP and stage again.
+## Publish a live fix
+
+Commit the module change on the debug branch. Run `tools/publish-live-602 0002-splinter-entrance` with a fresh four-digit number and short name. The script builds the committed LiveModule.Example source against the published 602 DLL, pushes a source tag to the fork, and attaches the module to the 602 prerelease. It requires Git, .NET SDK, gh, tar, and unzip. Once the asset appears, F8 finds it. Ordinary pushes and PRs are never installed by the game.
+
+For automatic builds from tags, the optional workflow template is `tools/live-602.workflow.yml`. A repository maintainer with GitHub workflow permission can install it as `.github/workflows/live-602.yml`. Once enabled, push a tag such as `live-602-0002-splinter-entrance` instead of running the local publisher.
 
 ## Build another module
 
-Build SSMP in Release as described in the repository README, edit `LiveModule.Example/EscapePolicy.cs`, then run `dotnet build LiveModule.Example -c Release`. The module can implement one public `IArenaEscapePolicy`, supply class-level Harmony patches, or do both. Reference the same BepInEx HarmonyX assembly as 601 for patch classes. Ship the compiled assembly as `fix.module` by the same manual or profile workflow. The hash identifies the actual binary and travels with each F9 report.
+Build SSMP in Release as described in the repository README, edit `LiveModule.Example/EscapePolicy.cs`, then run `dotnet build LiveModule.Example -c Release`. The module can implement one public `IArenaEscapePolicy`, supply class-level Harmony patches, or do both. Reference the same BepInEx HarmonyX assembly as 602 for patch classes. Publish it with the release script or stage it locally with Shift+F8. The hash identifies the actual binary and travels with each F9 report.
 
-The network carries revision hashes, local approvals and results. Each client retains its own staged bytes and previous module in memory. F8 approval applies to those specific bytes. Only use modules from a developer you trust.
+The network carries revision hashes, local approvals and results. Each client retains its own staged bytes and previous module in memory. F8 approval applies to those specific bytes. Trust for published modules rests with the fork’s release publishers and GitHub’s HTTPS API. Only use modules from a developer you trust.
 
 Live reload is intended for reversible gameplay hooks. Different machines can spend a few frames or network round trips on different revisions during apply or rollback. Patches that change the wire protocol, save schema, or plugin initialization require a full coordinated restart. Removing hooks cannot undo an already-written save or restart an existing coroutine. Mono retains loaded assemblies until exit.

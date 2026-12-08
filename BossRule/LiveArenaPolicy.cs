@@ -48,7 +48,7 @@ internal static class LiveArenaPolicy {
         _path = Path.Combine(Paths.ConfigPath, "SilkboundLive", "fix.module");
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         _log = log;
-        _log.LogInfo("[LIVE] F8 stages BepInEx/config/SilkboundLive/fix.module");
+        _log.LogInfo("[LIVE] Shift+F8 stages BepInEx/config/SilkboundLive/fix.module");
     }
 
     // Only a local F8 reads a module. A network message can never specify a file or supply bytes.

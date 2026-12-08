@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+name=${1:-}
+if [[ ! "$name" =~ ^[0-9]{4}-[a-z0-9-]{1,64}$ ]]; then
+    echo "Usage: tools/publish-live-602 0002-short-description" >&2
+    exit 2
+fi
+repo=Jacobious52/silkbound
+release=v0.3.3602-debug
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+commit=$(git rev-parse HEAD)
+tag="live-602-$name"
+asset="hotfix-$name.module"
+names=$(gh release view "$release" --repo "$repo" --json assets --jq '.assets[].name')
+if grep -q "^hotfix-${name:0:4}-" <<< "$names"; then
+    echo 'That patch number already exists. Use a fresh number.' >&2
+    exit 1
+fi
+stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
+git archive "$commit" LiveModule.Example | tar -x -C "$stage"
+gh release download "$release" --repo "$repo" --pattern Silkbound-0.3.3602-r2.zip --dir "$stage"
+unzip -p "$stage/Silkbound-0.3.3602-r2.zip" plugins/BossRule/BossRule.dll > "$stage/BossRule.dll"
+dotnet build "$stage/LiveModule.Example" -c Release "-p:HotfixBase=$stage/BossRule.dll"
+cp "$stage/LiveModule.Example/bin/Release/netstandard2.1/LiveModule.Example.dll" "$stage/$asset"
+git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push "https://github.com/$repo.git" "$commit:refs/tags/$tag"
+gh release upload "$release" "$stage/$asset" --repo "$repo"

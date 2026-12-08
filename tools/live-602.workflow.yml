@@ -1,0 +1,55 @@
+name: Publish 602 live fix
+on:
+  push:
+    tags: ['live-602-*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Compile against the published 602 baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^live-602-([0-9]{4}-[a-z0-9-]{1,64})$ ]]
+          asset="hotfix-${BASH_REMATCH[1]}.module"
+          curl --fail --location --retry 2 -o "$RUNNER_TEMP/base.zip" "https://github.com/Jacobious52/silkbound/releases/download/v0.3.3602-debug/Silkbound-0.3.3602-r2.zip"
+          unzip -p "$RUNNER_TEMP/base.zip" plugins/BossRule/BossRule.dll > "$RUNNER_TEMP/BossRule.dll"
+          dotnet build LiveModule.Example -c Release -p:HotfixBase="$RUNNER_TEMP/BossRule.dll"
+          mkdir -p dist
+          cp LiveModule.Example/bin/Release/netstandard2.1/LiveModule.Example.dll "dist/$asset"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: module
+          path: dist/*.module
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: module
+          path: dist
+      - name: Append the module to the 602 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^live-602-([0-9]{4})-([a-z0-9-]{1,64})$ ]]
+          prefix="hotfix-${BASH_REMATCH[1]}-"
+          names=$(gh release view v0.3.3602-debug --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          if grep -q "^$prefix" <<< "$names"; then echo 'Use a fresh patch number'; exit 1; fi
+          gh release upload v0.3.3602-debug "dist/${GITHUB_REF_NAME/live-602-/hotfix-}.module" --repo "$GITHUB_REPOSITORY"
+concurrency:
+  group: publish-602-live
+  cancel-in-progress: false

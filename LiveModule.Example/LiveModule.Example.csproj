@@ -3,6 +3,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../BossRule/BossRule.csproj" />
+    <Reference Include="BossRule" Condition="'$(HotfixBase)' != ''"><HintPath>$(HotfixBase)</HintPath></Reference>
+    <ProjectReference Condition="'$(HotfixBase)' == ''" Include="../BossRule/BossRule.csproj" />
   </ItemGroup>
 </Project>
