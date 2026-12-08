@@ -19,7 +19,7 @@ public class BossRulePlugin : BaseUnityPlugin {
     /// server refuses a friend whose version differs, since synced values travel as positions in a list built into
     /// the mod.
     /// </summary>
-    internal const string Version = "0.3.3503";
+    internal const string Version = "0.3.3504";
 
     private BossRuleClientAddon? _client;
 
@@ -39,6 +39,8 @@ public class BossRulePlugin : BaseUnityPlugin {
             prefix: new HarmonyMethod(typeof(SharedSkips), nameof(SharedSkips.SkipPrefix)));
         harmony.Patch(AccessTools.Method(typeof(Fsm), nameof(Fsm.ProcessEvent), [typeof(FsmEvent), typeof(FsmEventData)]),
             prefix: new HarmonyMethod(typeof(StartGate), nameof(StartGate.ProcessEventPrefix)));
+        harmony.Patch(AccessTools.Method(typeof(BattleScene), "Awake"),
+            postfix: new HarmonyMethod(typeof(ArenaWaves), nameof(ArenaWaves.RememberSpawns)));
         harmony.Patch(AccessTools.Method(typeof(BattleScene), nameof(BattleScene.StartBattle)),
             prefix: new HarmonyMethod(typeof(StartGate), nameof(StartGate.StartBattlePrefix)));
         harmony.Patch(AccessTools.Method(typeof(BattleScene), nameof(BattleScene.DoEndBattle)),

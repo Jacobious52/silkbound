@@ -32,6 +32,52 @@ internal static class ArenaWaves {
     /// <summary>The last wave this game started for each arena, its start being wave 0 (a following game).</summary>
     private static readonly Dictionary<string, int> Kicked = new();
 
+    private sealed class Spawn {
+        public Vector3 LocalPosition;
+        public bool OutsideLastCheck;
+    }
+
+    private static readonly ConditionalWeakTable<BattleScene, Dictionary<Transform, Spawn>> Spawns = new();
+
+    // Capture the authored positions before combat, including the children of later, inactive waves.
+    public static void RememberSpawns(BattleScene __instance) {
+        var positions = Spawns.GetOrCreateValue(__instance);
+        foreach (var wave in __instance.waves) {
+            if (wave == null) continue;
+            foreach (Transform child in wave.transform) {
+                if (child.TryGetComponent<HealthManager>(out _))
+                    positions[child] = new Spawn { LocalPosition = child.localPosition };
+            }
+        }
+    }
+
+    private static void ReturnEscapedEnemies(BattleScene battle) {
+        var game = GameManager.SilentInstance;
+        if (game.tilemap == null || game.tilemap.gameObject.scene != battle.gameObject.scene) return;
+        if (!Spawns.TryGetValue(battle, out var positions)) return;
+        for (int i = 0; i <= battle.currentWave && i < battle.waves.Count; i++) {
+            var wave = battle.waves[i];
+            if (wave == null) continue;
+            foreach (Transform child in wave.transform) {
+                if (!positions.TryGetValue(child, out var spawn)) continue;
+                var origin = wave.transform.TransformPoint(spawn.LocalPosition);
+                var delta = child.position - origin;
+                bool outside = child.gameObject.activeInHierarchy &&
+                    ArenaWave.Escaped(delta.x, delta.y, game.sceneWidth, game.sceneHeight);
+                if (outside && spawn.OutsideLastCheck && child.TryGetComponent<HealthManager>(out var enemy) && enemy.hp > 0) {
+                    if (child.TryGetComponent<Rigidbody2D>(out var body)) {
+                        body.position = origin;
+                        body.linearVelocity = Vector2.zero;
+                    }
+                    child.position = origin;
+                    Debug.Log($"[BossRule] Returned escaped arena enemy {PathOf(child)} to its spawn");
+                    outside = false;
+                }
+                spawn.OutsideLastCheck = outside;
+            }
+        }
+    }
+
     private static string? _room;
     private static float _nextSend, _nextLook;
 
@@ -84,6 +130,7 @@ internal static class ArenaWaves {
             _nextSend = Time.unscaledTime + 1f;
             foreach (var battle in Object.FindObjectsByType<BattleScene>(FindObjectsSortMode.None)) {
                 if (battle.isActiveAndEnabled && StartGate.BattleStarted(battle) && !StartGate.BattleCompleted(battle)) {
+                    ReturnEscapedEnemies(battle);
                     SendWave(battle, battle.currentWave);
                 }
             }
