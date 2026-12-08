@@ -19,7 +19,7 @@ public class BossRulePlugin : BaseUnityPlugin {
     /// server refuses a friend whose version differs, since synced values travel as positions in a list built into
     /// the mod.
     /// </summary>
-    internal const string Version = "0.3.3505";
+    internal const string Version = "0.3.3600";
 
     private BossRuleClientAddon? _client;
 
@@ -121,6 +121,7 @@ public class BossRulePlugin : BaseUnityPlugin {
         harmony.Patch(AccessTools.Method(dispatchers, "ApplyNetworkDataFromAction", [data, typeof(FsmStateAction)]),
             prefix: new HarmonyMethod(typeof(Marks), nameof(Marks.AppliedPrefix)));
 
+        LiveArenaPolicy.Init(folder, Logger);
         Logger.LogInfo($"BossRule loaded, {bosses.Count} bosses and {cutscenes.Count} cutscenes in the catalogs");
     }
 
@@ -128,6 +129,8 @@ public class BossRulePlugin : BaseUnityPlugin {
         MultiHits.Frames.Add(UnityEngine.Time.unscaledTime, UnityEngine.Time.unscaledDeltaTime); // (coop, 0.3.23) a catch's freeze
         _client?.Tick();
         if (_client?.Connected == true) CaravanRespawn.Tick();
+        LiveArenaPolicy.Tick();
+        if (_client?.Connected == true) SharedReports.Tick();
         Marks.Tick(_client?.Connected == true);
         if (_client?.Connected == true) SharedSkips.Tick();
         QuestRewards.Tick();

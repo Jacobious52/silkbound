@@ -63,7 +63,7 @@ internal static class ArenaWaves {
                 var origin = wave.transform.TransformPoint(spawn.LocalPosition);
                 var delta = child.position - origin;
                 bool outside = child.gameObject.activeInHierarchy &&
-                    ArenaWave.Escaped(delta.x, delta.y, game.sceneWidth, game.sceneHeight);
+                    LiveArenaPolicy.Escaped(delta.x, delta.y, game.sceneWidth, game.sceneHeight);
                 if (outside && spawn.OutsideLastCheck && child.TryGetComponent<HealthManager>(out var enemy) && enemy.hp > 0) {
                     // Die can remove the wave child and start the next wave synchronously.
                     // Finish this scan before touching the changed wave hierarchy again.
