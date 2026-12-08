@@ -51,7 +51,7 @@ internal static class ArenaWaves {
         }
     }
 
-    private static void ReturnEscapedEnemies(BattleScene battle) {
+    private static void ResolveEscapedEnemy(BattleScene battle) {
         var game = GameManager.SilentInstance;
         if (game.tilemap == null || game.tilemap.gameObject.scene != battle.gameObject.scene) return;
         if (!Spawns.TryGetValue(battle, out var positions)) return;
@@ -65,13 +65,12 @@ internal static class ArenaWaves {
                 bool outside = child.gameObject.activeInHierarchy &&
                     ArenaWave.Escaped(delta.x, delta.y, game.sceneWidth, game.sceneHeight);
                 if (outside && spawn.OutsideLastCheck && child.TryGetComponent<HealthManager>(out var enemy) && enemy.hp > 0) {
-                    if (child.TryGetComponent<Rigidbody2D>(out var body)) {
-                        body.position = origin;
-                        body.linearVelocity = Vector2.zero;
-                    }
-                    child.position = origin;
-                    Debug.Log($"[BossRule] Returned escaped arena enemy {PathOf(child)} to its spawn");
-                    outside = false;
+                    // Die can remove the wave child and start the next wave synchronously.
+                    // Finish this scan before touching the changed wave hierarchy again.
+                    spawn.OutsideLastCheck = false;
+                    Debug.Log($"[BossRule] Resolving escaped arena enemy through normal death: {PathOf(child)}");
+                    enemy.Die(null, AttackTypes.Generic, true);
+                    return;
                 }
                 spawn.OutsideLastCheck = outside;
             }
@@ -130,7 +129,7 @@ internal static class ArenaWaves {
             _nextSend = Time.unscaledTime + 1f;
             foreach (var battle in Object.FindObjectsByType<BattleScene>(FindObjectsSortMode.None)) {
                 if (battle.isActiveAndEnabled && StartGate.BattleStarted(battle) && !StartGate.BattleCompleted(battle)) {
-                    ReturnEscapedEnemies(battle);
+                    ResolveEscapedEnemy(battle);
                     SendWave(battle, battle.currentWave);
                 }
             }
