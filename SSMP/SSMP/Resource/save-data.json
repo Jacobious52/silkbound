@@ -1312,10 +1312,11 @@
       "Kind": "Personal"
     },
     "ExtraToolEquips": {
-      "Sync": false,
+      "Sync": true,
       "SyncType": "Player",
       "IgnoreSceneHost": true,
-      "VarType": "FloatingCrestSlotsData",
+      "VarType": "System.Byte[]",
+      "Additive": true,
       "Kind": "Personal"
     },
     "FastTravelNPCLocation": {

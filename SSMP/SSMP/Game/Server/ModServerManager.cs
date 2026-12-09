@@ -160,6 +160,7 @@ internal class ModServerManager : ServerManager {
             if (modSaveFile != null) {
                 var serverSave = modSaveFile.ToServerSaveData();
                 ServerSaveData.PlayerSaveData = serverSave.PlayerSaveData;
+                ServerSaveData.LocketsSpent = serverSave.LocketsSpent;
                 ServerSaveData.GlobalSaveData = ModSaveLifecycle.MergeGlobalSaveData(
                     ServerSaveData.GlobalSaveData,
                     serverSave.GlobalSaveData,
@@ -170,6 +171,7 @@ internal class ModServerManager : ServerManager {
 
                 Logging.Logger.Info($"Loaded remote players' save data from: {modSavePath}");
             } else {
+                ServerSaveData.LocketsSpent = new();
                 ServerSaveData.PlayerSaveData = new Dictionary<string, Dictionary<ushort, byte[]>>();
                 Logging.Logger.Info(
                     $"No remote player save file found at: {modSavePath}, initialized empty player save data."

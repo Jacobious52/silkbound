@@ -25,7 +25,11 @@ internal static class ProjectionOps {
         foreach (var entry in before.Keys.Union(after.Keys).OrderBy(name => name, StringComparer.Ordinal)) {
             before.TryGetValue(entry, out var was);
             after.TryGetValue(entry, out var now);
-            foreach (var (member, rule) in spec.SharedMembers.OrderBy(pair => pair.Key, StringComparer.Ordinal)) {
+            IEnumerable<string> keys = spec.SharedMembers.Keys;
+            if (spec.FieldName == "ToolEquips") keys = (was?.Keys.AsEnumerable() ?? Enumerable.Empty<string>())
+                .Union(now?.Keys.AsEnumerable() ?? Enumerable.Empty<string>());
+            foreach (var member in keys.OrderBy(key => key, StringComparer.Ordinal)) {
+                if (!spec.Rule(member, out var rule)) continue;
                 var oldValue = Get(was, member);
                 var newValue = Get(now, member);
                 if (oldValue != newValue) {
@@ -43,7 +47,7 @@ internal static class ProjectionOps {
     /// </summary>
     public static void Apply(Projection target, IEnumerable<EntryChange> changes, ComplexFieldSpec spec, bool snapshot) {
         foreach (var change in changes) {
-            if (!spec.SharedMembers.TryGetValue(change.Member, out var rule)) {
+            if (!spec.Rule(change.Member, out var rule)) {
                 continue;
             }
 

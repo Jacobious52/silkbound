@@ -45,8 +45,25 @@ internal static class ComplexFieldApplier {
             foreach (var (member, value) in members.ToList()) {
                 var oldValue = old != null && old.TryGetValue(member, out var known) ? known : 0;
                 if (oldValue != value) {
-                    Write(container, fieldName, entry, member, value);
+                    if (fieldName != "ToolEquips" || !ComplexFieldSpec.SlotIndex(member, out _))
+                        Write(container, fieldName, entry, member, value);
                 }
+            }
+        }
+
+        // Unlocking a crest initializes its slot list. Restore purchased flags after all crest unlocks.
+        if (container is ToolCrestsData crests) {
+            foreach (var (entry, members) in after) {
+                var data = crests.GetData(entry);
+                foreach (var (member, value) in members) {
+                    if (value <= 0 || !ComplexFieldSpec.SlotIndex(member, out int index)) continue;
+                    data.Slots ??= new List<ToolCrestsData.SlotData>();
+                    while (data.Slots.Count <= index) data.Slots.Add(default);
+                    var slot = data.Slots[index];
+                    slot.IsUnlocked = true;
+                    data.Slots[index] = slot;
+                }
+                crests.SetData(entry, data);
             }
         }
 
@@ -144,6 +161,7 @@ internal static class ComplexFieldApplier {
     private static void Refresh(string fieldName) {
         switch (fieldName) {
             case "Tools":
+            case "ExtraToolEquips":
             case "ToolEquips":
                 ToolItemManager.IncrementVersion();
                 break;
