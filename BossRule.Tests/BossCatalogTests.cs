@@ -233,6 +233,15 @@ public class BossCatalogTests {
     }
 
     [Fact]
+    public void Savage_Beastfly_leaves_the_entrance_open_until_the_native_start() {
+        var shipped = BossCatalog.Load(File.ReadAllText(Path.Combine("..", "..", "..", "..", "BossRule", "bosses.json")));
+        var boss = shipped.Single(b => b.Scene == "Ant_19");
+        Assert.Empty(Onward.Shut(boss.Onward ?? [], "left1"));
+        Assert.True(boss.Start.StartsOn("Idle", "ENTER"));
+        Assert.True(boss.Start.StartsOn("Idle", "EARLY ENTER"));
+    }
+
+    [Fact]
     public void The_Ant_Trappers_arena_follows_the_scene_hosts_into_Enter_Pause() {
         // (coop) on a first meeting the other games' arenas waited in Idle for their own hero under the lid it removes,
         // so their Unencountered Floor stayed (bosses Task 19, NOTES 327)

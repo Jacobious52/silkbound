@@ -116,10 +116,6 @@
    "object": "Start Range|Early Start Range"
   },
   "needs": {},
-  "onward": [
-   {"object": "Boss Scene/Gates/Battle Gate Ant", "from": ["left1"]},
-   {"object": "Boss Scene/Top Blocker", "from": ["left1"]}
-  ],
   "hp": 550,
   "phases": [
    {
