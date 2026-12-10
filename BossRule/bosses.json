@@ -1062,8 +1062,7 @@
    "event": "WAKE"
   },
   "area": {
-   "kind": "trigger",
-   "object": "Wake Range"
+   "kind": "room"
   },
   "needs": {},
   "hp": 450,
@@ -1082,8 +1081,7 @@
    "event": "WAKE"
   },
   "area": {
-   "kind": "trigger",
-   "object": "Wake Range"
+   "kind": "room"
   },
   "needs": {
    "blackThreadWorld": true

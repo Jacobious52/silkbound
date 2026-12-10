@@ -233,6 +233,17 @@ public class BossCatalogTests {
     }
 
     [Fact]
+    public void Skull_Tyrant_waits_for_the_party_in_the_room_on_a_native_wake() {
+        var shipped = BossCatalog.Load(File.ReadAllText(Path.Combine("..", "..", "..", "..", "BossRule", "bosses.json")));
+        var encounters = shipped.Where(b => b.Scene == "Bone_15" && b.Boss == "Skull King").ToList();
+        Assert.Equal(2, encounters.Count);
+        Assert.All(encounters, boss => {
+            Assert.Equal("room", boss.Area.Kind);
+            Assert.True(boss.Start.StartsOn("In Roof", "WAKE"));
+        });
+    }
+
+    [Fact]
     public void Savage_Beastfly_leaves_the_entrance_open_until_the_native_start() {
         var shipped = BossCatalog.Load(File.ReadAllText(Path.Combine("..", "..", "..", "..", "BossRule", "bosses.json")));
         var boss = shipped.Single(b => b.Scene == "Ant_19");
