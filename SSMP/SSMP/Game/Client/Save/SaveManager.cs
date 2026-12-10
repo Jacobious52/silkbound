@@ -653,7 +653,12 @@ internal class SaveManager {
             var breakable = itemObject.GetComponent<Breakable>();
             if (breakable) {
                 getCurrentBoolFunc = () => breakable.isBroken;
-                setCurrentBoolAction = value => breakable.isBroken = value;
+                setCurrentBoolAction = value => {
+                    if (breakable.isBroken == value) return;
+                    breakable.isBroken = value;
+                    // Match the game's saved-break handler so the intact mesh and collision go away too.
+                    if (value) breakable.SetAlreadyBroken();
+                };
             }
 
             var dreamPlant = itemObject.GetComponent<DreamPlant>();
