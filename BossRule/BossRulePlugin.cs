@@ -137,6 +137,7 @@ public class BossRulePlugin : BaseUnityPlugin {
         MultiHits.Frames.Add(UnityEngine.Time.unscaledTime, UnityEngine.Time.unscaledDeltaTime); // (coop, 0.3.23) a catch's freeze
         _client?.Tick();
         if (_client?.Connected == true) CaravanRespawn.Tick();
+        if (_client?.Connected == true) SharedReports.Tick();
         Marks.Tick(_client?.Connected == true);
         if (_client?.Connected == true) SharedSkips.Tick();
         QuestRewards.Tick();

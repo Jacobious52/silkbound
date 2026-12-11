@@ -25,7 +25,8 @@ internal enum BossPacketId {
     CoinTake,
     CoinFling,
     WorldRumble,
-    Rebind
+    Rebind,
+    Report
 }
 
 internal abstract class BossPacket : IPacketData {
@@ -45,7 +46,8 @@ internal abstract class BossPacket : IPacketData {
         // (0.3.21) a collection: two words in one update (a faller's two platforms' resets) both arrive; as single data
         // the second replaced the first (crumble_reset, 2026-11-10_183308)
         BossPacketId.ArenaFollow => new PacketDataCollection<ArenaFollow>(),
-        BossPacketId.Mark => new Mark(),
+        BossPacketId.Report => new PacketDataCollection<ReportPart>(),
+        BossPacketId.Mark => new PacketDataCollection<Mark>(),
         BossPacketId.CutsceneState => new PacketDataCollection<CutsceneState>(),
         BossPacketId.BossReady => new BossReady(),
         BossPacketId.Dialogue => new PacketDataCollection<DialogueMessage>(),
@@ -246,15 +248,18 @@ internal class CutsceneState : BossPacket {
 internal class Mark : BossPacket {
     public string Id = "";
     public string By = "";
+    public ushort Peers;
 
     public override void WriteData(IPacket packet) {
         packet.Write(Id);
         packet.Write(By);
+        packet.Write(Peers);
     }
 
     public override void ReadData(IPacket packet) {
         Id = packet.ReadString();
         By = packet.ReadString();
+        Peers = packet.ReadUShort();
     }
 }
 
@@ -505,5 +510,31 @@ internal class RebindMessage : BossPacket {
         Heal = packet.ReadByte();
         Yours = packet.ReadBool();
         Passed = packet.ReadByte();
+    }
+}
+
+internal sealed class ReportPart : BossPacket {
+    public string MarkId = "";
+    public ushort Source;
+    public byte Index, Count;
+    public byte[] Bytes = [];
+
+    public override void WriteData(IPacket packet) {
+        packet.Write(MarkId);
+        packet.Write(Source);
+        packet.Write(Index);
+        packet.Write(Count);
+        packet.Write((ushort)Bytes.Length);
+        packet.Write(Bytes);
+    }
+
+    public override void ReadData(IPacket packet) {
+        MarkId = packet.ReadString();
+        Source = packet.ReadUShort();
+        Index = packet.ReadByte();
+        Count = packet.ReadByte();
+        var length = packet.ReadUShort();
+        if (!ReportParts.Valid(Index, Count, length)) throw new System.IO.InvalidDataException("Invalid report part");
+        Bytes = packet.ReadBytes(length);
     }
 }

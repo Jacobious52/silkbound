@@ -233,7 +233,10 @@ internal class BossRuleClientAddon : ClientAddon {
             }
         });
 
-        Marks.Connect(clientApi, mark => sender.SendSingleData(BossPacketId.Mark, mark));
+        SharedReports.Notify = message => clientApi.UiManager.ChatBox.AddMessage(message);
+        SharedReports.Send = part => sender.SendCollectionData(BossPacketId.Report, part);
+        receiver.RegisterPacketHandler<ReportPart>(BossPacketId.Report, SharedReports.Receive);
+        Marks.Connect(clientApi, mark => sender.SendCollectionData(BossPacketId.Mark, mark));
         // (coop, 0.3.23.3) this player's cutscene skip goes to every other player; theirs skip this game's in that room
         SharedSkips.Send = (scene, count) => {
             if (_connected) {
@@ -285,6 +288,7 @@ internal class BossRuleClientAddon : ClientAddon {
         };
         clientApi.ClientManager.DisconnectEvent += () => {
             _connected = false;
+            SharedReports.Reset();
             DialogueHooks.Send = null;
             DropShare.Send = null;
             TollFollow.Send = null;

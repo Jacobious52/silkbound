@@ -27,15 +27,13 @@ internal static class Marks {
     private static IClientApi? _api;
     private static Action<Mark>? _send;
     private static float _lastPress = -10f;
-    private static float _lastReceived = -10f;
-    private static readonly MarkBudget Written = new();
-    private static bool _toldFull;
 
     public static void Init(ConfigFile config, ManualLogSource log, string pluginFolder) {
         _key = config.Bind("Mark", "Key", new KeyboardShortcut(KeyCode.F9),
             "Marks this moment in every player's game: a screenshot and a record in BepInEx\\plugins\\BossRule\\marks");
         _log = log;
         _folder = Path.Combine(pluginFolder, "marks");
+        SharedReports.Init(_folder, log);
     }
 
     public static void Connect(IClientApi api, Action<Mark> send) {
@@ -53,10 +51,8 @@ internal static class Marks {
         _lastPress = Time.realtimeSinceStartup;
 
         var presser = _api.ClientManager.Username;
-        var id = MarkRecord.Id(DateTime.Now, presser);
-        Write(id, presser);
+        var id = Guid.NewGuid().ToString("N");
         SendsMark(new Mark { Id = id, By = presser });
-        _api.UiManager.ChatBox.AddMessage($"Marked {id}");
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)] // a check's twin switches it off with a patch
@@ -67,16 +63,9 @@ internal static class Marks {
     /// and a flood of them is one moment.
     /// </summary>
     public static void Received(Mark mark) {
-        if (_api == null || Time.realtimeSinceStartup - _lastReceived < 1f) return;
-        _lastReceived = Time.realtimeSinceStartup;
-        if (!Written.Take()) {
-            if (!_toldFull) _log?.LogWarning($"[MARK] {MarkBudget.Max} other players' marks written this session: no more");
-            _toldFull = true;
-            return;
-        }
-
-        var id = MarkRecord.Safe(mark.Id);
-        if (id.Length > 0) Write(id, MarkRecord.Safe(mark.By));
+        if (_api == null || !Guid.TryParseExact(mark.Id, "N", out _) || !SharedReports.Open(mark.Id, mark.Peers)) return;
+        _api.UiManager.ChatBox.AddMessage($"F9 {mark.Id}: collecting {mark.Peers} player reports");
+        Write(mark.Id, MarkRecord.Safe(mark.By));
     }
 
     /// <summary>
@@ -103,9 +92,12 @@ internal static class Marks {
             var dir = Path.Combine(_folder, id);
             Directory.CreateDirectory(dir);
             var file = MarkRecord.Safe(player) is { Length: > 0 } safe ? safe : "player";
+            var enemies = Enemies();
+            var actions = Recent.Since(now);
+            SharedReports.Capture(id, scene, _api.ClientManager.IsSceneHost, enemies, actions, now);
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, file + ".png"));
             File.WriteAllText(Path.Combine(dir, file + ".json"),
-                MarkRecord.Json(id, by, player, DateTimeOffset.Now, scene, Players(scene), Enemies(), Recent.Since(now), now));
+                MarkRecord.Json(id, by, player, DateTimeOffset.Now, scene, Players(scene), enemies, actions, now));
             _log!.LogInfo($"[MARK] {id} by {by} in {scene}");
         } catch (Exception e) {
             // a mark must not break the night (a full disk, a locked folder)

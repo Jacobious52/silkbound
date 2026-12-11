@@ -71,11 +71,44 @@ internal class BossRuleServerAddon : ServerAddon {
         });
         // A mark goes to every other connected player, at most MarkBudget.Max of one player's a session
         var marks = new MarkBudget();
+        var windows = new Dictionary<string, ReportWindow>();
+        var order = new Queue<string>();
+        void SendToParticipants<T>(BossPacketId kind, T data, ushort[] ids) where T : BossPacket, new() {
+            foreach (var peer in ids) {
+                try { _sender.SendCollectionData(kind, data, peer); }
+                catch (System.InvalidOperationException) { /* Peer disconnected after the snapshot. */ }
+            }
+        }
+
         receiver.RegisterPacketHandler<Mark>(BossPacketId.Mark, (id, packet) => {
-            var others = serverApi.ServerManager.Players.Where(p => p.Id != id).Select(p => p.Id).ToArray();
-            if (others.Length > 0 && marks.Take(id)) _sender.SendSingleData(BossPacketId.Mark, packet, others);
+            if (!System.Guid.TryParseExact(packet.Id, "N", out _)) return;
+            var players = serverApi.ServerManager.Players.Select(p => p.Id).ToArray();
+            if (players.Length == 0) return;
+            lock (windows) {
+                if (windows.ContainsKey(packet.Id) || !marks.Take(id)) return;
+                if (order.Count >= 8) windows.Remove(order.Dequeue());
+                packet.Peers = (ushort)players.Length;
+                order.Enqueue(packet.Id);
+                windows.Add(packet.Id, new ReportWindow(players));
+            }
+            SendToParticipants(BossPacketId.Mark, packet, players);
         });
-        serverApi.ServerManager.PlayerDisconnectEvent += player => marks.Forget(player.Id);
+        receiver.RegisterPacketHandler<ReportPart>(BossPacketId.Report, (id, part) => {
+            ushort[] peers;
+            lock (windows) {
+                if (!windows.TryGetValue(part.MarkId, out var window) ||
+                    !window.Accept(id, part.Index, part.Count, part.Bytes.Length)) return;
+                peers = window.Players.Where(p => p != id).ToArray();
+            }
+            part.Source = id;
+            SendToParticipants(BossPacketId.Report, part, peers);
+        });
+        serverApi.ServerManager.PlayerDisconnectEvent += player => {
+            lock (windows) {
+                marks.Forget(player.Id);
+                foreach (var window in windows.Values) window.Players.Remove(player.Id);
+            }
+        };
         // (coop, 0.3.23.3) A cutscene skip goes to every other connected player: a cinematic room is no SSMP scene, so
         // each game decides itself whether it is in that cutscene (SharedSkips)
         receiver.RegisterPacketHandler<CutsceneSkip>(BossPacketId.CutsceneSkip, (id, packet) => {
