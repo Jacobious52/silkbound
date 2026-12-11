@@ -14,6 +14,14 @@ public class ArenaWaveTests {
         float dx, float dy, float width, float height, bool escaped) =>
         Assert.Equal(escaped, ArenaWave.Escaped(dx, dy, width, height));
 
+    [Theory]
+    [InlineData(-143, 1921, 0, 0, false, true)] // Hang_04 Heavy Sentry, relative to the hero
+    [InlineData(0, 40, 100, 25, false, false)]
+    [InlineData(0, 600, 100, 800, false, false)]
+    public void Missing_spawn_or_dimensions_use_a_conservative_room_margin(
+        float x, float y, float width, float height, bool spawn, bool escaped) =>
+        Assert.Equal(escaped, ArenaWave.EscapedInRoom(x, y, width, height, spawn));
+
     [Fact]
     public void A_host_start_waits_until_the_local_hero_reaches_the_trigger() {
         Assert.Equal(WaveStep.None, ArenaWave.For(false, false, -1, 2, canStart: false));

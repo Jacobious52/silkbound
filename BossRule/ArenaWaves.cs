@@ -33,7 +33,7 @@ internal static class ArenaWaves {
     private static readonly Dictionary<string, int> Kicked = new();
 
     private sealed class Spawn {
-        public Vector3 LocalPosition;
+        public Vector3? LocalPosition;
         public bool OutsideLastCheck;
     }
 
@@ -53,17 +53,26 @@ internal static class ArenaWaves {
 
     private static void ResolveEscapedEnemy(BattleScene battle) {
         var game = GameManager.SilentInstance;
-        if (game.tilemap == null || game.tilemap.gameObject.scene != battle.gameObject.scene) return;
-        if (!Spawns.TryGetValue(battle, out var positions)) return;
+        if (game == null || (game.sceneName != battle.gameObject.scene.name &&
+            (game.tilemap == null || game.tilemap.gameObject.scene != battle.gameObject.scene))) return;
+        var hero = HeroController.SilentInstance;
+        var positions = Spawns.GetOrCreateValue(battle);
         for (int i = 0; i <= battle.currentWave && i < battle.waves.Count; i++) {
             var wave = battle.waves[i];
             if (wave == null) continue;
             foreach (Transform child in wave.transform) {
-                if (!positions.TryGetValue(child, out var spawn)) continue;
-                var origin = wave.transform.TransformPoint(spawn.LocalPosition);
+                if (!positions.TryGetValue(child, out var spawn)) {
+                    if (!child.TryGetComponent<HealthManager>(out _)) continue;
+                    positions[child] = spawn = new Spawn();
+                }
+                // An authority handoff can leave a wave member without its original spawn record.
+                // Compare it with the player in the arena using a larger margin in that case.
+                if (!spawn.LocalPosition.HasValue && !hero) continue;
+                var origin = spawn.LocalPosition is { } local ? wave.transform.TransformPoint(local) : hero.transform.position;
                 var delta = child.position - origin;
                 bool outside = child.gameObject.activeInHierarchy &&
-                    ArenaWave.Escaped(delta.x, delta.y, game.sceneWidth, game.sceneHeight);
+                    ArenaWave.EscapedInRoom(delta.x, delta.y, game.sceneWidth, game.sceneHeight,
+                        spawn.LocalPosition.HasValue);
                 if (outside && spawn.OutsideLastCheck && child.TryGetComponent<HealthManager>(out var enemy) && enemy.hp > 0) {
                     // Die can remove the wave child and start the next wave synchronously.
                     // Finish this scan before touching the changed wave hierarchy again.
