@@ -142,6 +142,10 @@ internal static partial class EntityFsmActions {
 
         void Action() {
 #pragma warning disable CS0618
+            if (!particleSystem) {
+                MonoBehaviourUtil.Instance.OnUpdateEvent -= Action;
+                return;
+            }
             particleSystem.startSpeed = action.emissionSpeed.Value;
 #pragma warning restore CS0618
         }
