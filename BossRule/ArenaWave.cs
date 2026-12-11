@@ -18,6 +18,10 @@ internal static class ArenaWave {
         : !started ? kicked < 0 && canStart ? WaveStep.Start : WaveStep.None
         : kicked < hostWave ? WaveStep.Wave : WaveStep.None;
 
+    // A whole room's span plus clearance allows for normal jumps and offscreen entrances.
+    public static bool Escaped(float dx, float dy, float width, float height) =>
+        width > 0 && height > 0 && (System.Math.Abs(dx) > width + 16 || System.Math.Abs(dy) > height + 16);
+
     /// <summary>A wave message's text: the arena's path and the wave.</summary>
     public static string Message(string path, int wave) => $"{path}|{wave}";
 

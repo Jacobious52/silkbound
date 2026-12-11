@@ -175,7 +175,11 @@ internal class ChatBox : IChatBox {
     /// </summary>
     /// <param name="modSettings">The mod settings that hold the current key-binds.</param>
     private void CheckKeyBinds(ModSettings modSettings) {
-        if (!_chatBoxGroup.IsActive()) return;
+        if (!_chatBoxGroup.IsActive()) {
+            // A menu or session transition can hide chat while it owns the navigation and inventory keys.
+            if (IsOpen && InputHandler.Instance?.inputActions != null) HideChatInput();
+            return;
+        }
 
         if (IsOpen) {
             HandleOpenChatInput();

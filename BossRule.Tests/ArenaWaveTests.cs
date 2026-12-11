@@ -3,6 +3,17 @@ using Xunit;
 namespace BossRule.Tests;
 
 public class ArenaWaveTests {
+    [Theory]
+    [InlineData(-295, 1218, 140, 180, true)] // Chapel capture, relative to the fight
+    [InlineData(0, -197, 140, 180, true)]
+    [InlineData(157, 0, 140, 180, true)]
+    [InlineData(156, 196, 140, 180, false)]
+    [InlineData(-12, 25, 140, 180, false)]
+    [InlineData(1000, 1000, 0, 180, false)]
+    public void Escape_requires_more_than_a_room_of_displacement(
+        float dx, float dy, float width, float height, bool escaped) =>
+        Assert.Equal(escaped, ArenaWave.Escaped(dx, dy, width, height));
+
     [Fact]
     public void A_host_start_waits_until_the_local_hero_reaches_the_trigger() {
         Assert.Equal(WaveStep.None, ArenaWave.For(false, false, -1, 2, canStart: false));

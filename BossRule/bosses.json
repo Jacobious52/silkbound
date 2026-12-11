@@ -116,10 +116,6 @@
    "object": "Start Range|Early Start Range"
   },
   "needs": {},
-  "onward": [
-   {"object": "Boss Scene/Gates/Battle Gate Ant", "from": ["left1"]},
-   {"object": "Boss Scene/Top Blocker", "from": ["left1"]}
-  ],
   "hp": 550,
   "phases": [
    {
@@ -1069,8 +1065,7 @@
    "event": "WAKE"
   },
   "area": {
-   "kind": "trigger",
-   "object": "Wake Range"
+   "kind": "room"
   },
   "needs": {},
   "hp": 450,
@@ -1089,8 +1084,7 @@
    "event": "WAKE"
   },
   "area": {
-   "kind": "trigger",
-   "object": "Wake Range"
+   "kind": "room"
   },
   "needs": {
    "blackThreadWorld": true

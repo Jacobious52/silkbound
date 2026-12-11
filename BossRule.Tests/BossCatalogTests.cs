@@ -247,6 +247,26 @@ public class BossCatalogTests {
     }
 
     [Fact]
+    public void Skull_Tyrant_waits_for_the_party_in_the_room_on_a_native_wake() {
+        var shipped = BossCatalog.Load(File.ReadAllText(Path.Combine("..", "..", "..", "..", "BossRule", "bosses.json")));
+        var encounters = shipped.Where(b => b.Scene == "Bone_15" && b.Boss == "Skull King").ToList();
+        Assert.Equal(2, encounters.Count);
+        Assert.All(encounters, boss => {
+            Assert.Equal("room", boss.Area.Kind);
+            Assert.True(boss.Start.StartsOn("In Roof", "WAKE"));
+        });
+    }
+
+    [Fact]
+    public void Savage_Beastfly_leaves_the_entrance_open_until_the_native_start() {
+        var shipped = BossCatalog.Load(File.ReadAllText(Path.Combine("..", "..", "..", "..", "BossRule", "bosses.json")));
+        var boss = shipped.Single(b => b.Scene == "Ant_19");
+        Assert.Empty(Onward.Shut(boss.Onward ?? [], "left1"));
+        Assert.True(boss.Start.StartsOn("Idle", "ENTER"));
+        Assert.True(boss.Start.StartsOn("Idle", "EARLY ENTER"));
+    }
+
+    [Fact]
     public void The_Ant_Trappers_arena_follows_the_scene_hosts_into_Enter_Pause() {
         // (coop) on a first meeting the other games' arenas waited in Idle for their own hero under the lid it removes,
         // so their Unencountered Floor stayed (bosses Task 19, NOTES 327)
