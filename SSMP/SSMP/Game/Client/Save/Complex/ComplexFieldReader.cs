@@ -27,6 +27,10 @@ internal static class ComplexFieldReader {
                 }
             }
 
+            if (data is ToolCrestsData.Data crest && crest.Slots != null) {
+                for (int i = 0; i < crest.Slots.Count; i++)
+                    if (crest.Slots[i].IsUnlocked) members[ComplexFieldSpec.Slot(i)] = 1;
+            }
             projection[entry] = members;
         }
 

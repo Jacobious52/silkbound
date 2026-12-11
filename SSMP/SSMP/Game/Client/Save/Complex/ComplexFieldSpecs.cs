@@ -12,6 +12,7 @@ internal static class ComplexFieldSpecs {
     /// </summary>
     public static readonly IReadOnlyDictionary<string, ComplexFieldSpec> All = new[] {
         Spec("Tools", ("IsUnlocked", MergeRule.Max)),
+        Spec("ExtraToolEquips", ("IsUnlocked", MergeRule.Max)),
         Spec("ToolEquips", ("IsUnlocked", MergeRule.Max)),
         Spec("Collectables", ("Amount", MergeRule.Add), ("AmountWhileHidden", MergeRule.Add)),
         Spec("Relics", ("IsCollected", MergeRule.Max), ("IsDeposited", MergeRule.Max)),

@@ -17,6 +17,9 @@ internal class ModSaveFile {
     /// <summary>
     /// The player specific save data mapped to player's auth keys.
     /// </summary>
+    [JsonProperty("locketsSpent")]
+    public Dictionary<string, int> LocketsSpent { get; set; } = new();
+
     [JsonProperty("playerSaveData")]
     public Dictionary<string, SaveData> PlayerSaveData { get; set; } = new();
 
@@ -60,6 +63,7 @@ internal class ModSaveFile {
     public virtual ServerSaveData ToServerSaveData() {
         // Create new instance of server save data, which we return at the end
         var serverSaveData = new ServerSaveData {
+            LocketsSpent = new(LocketsSpent ?? new()),
             GlobalSaveData = EncodeUtil.ConvertToServerSaveData(GlobalSaveData)
         };
 
@@ -78,6 +82,7 @@ internal class ModSaveFile {
     public static ModSaveFile FromServerSaveData(ServerSaveData serverSaveData) {
         // Create new instance of this class, which we return at the end
         var modSaveFile = new ModSaveFile {
+            LocketsSpent = new(serverSaveData.LocketsSpent),
             GlobalSaveData = EncodeUtil.ConvertFromServerSaveData(serverSaveData.GlobalSaveData)
         };
 

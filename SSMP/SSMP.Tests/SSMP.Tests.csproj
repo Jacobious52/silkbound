@@ -46,6 +46,7 @@
         <Compile Include="..\SSMP\Game\Client\Save\Complex\ComplexFieldSpec.cs" Link="Linked\ComplexFieldSpec.cs"/>
         <Compile Include="..\SSMP\Game\Client\Save\Complex\ComplexFieldSpecs.cs" Link="Linked\ComplexFieldSpecs.cs"/>
         <Compile Include="..\SSMP\Game\Client\Save\Complex\ProjectionOps.cs" Link="Linked\ProjectionOps.cs"/>
+        <Compile Include="..\SSMP\Game\Client\Save\Complex\MemoryLockets.cs" Link="Linked\MemoryLockets.cs"/>
         <Compile Include="..\SSMP\Game\Server\UsernameRules.cs" Link="Linked\UsernameRules.cs"/>
         <Compile Include="..\SSMP\Game\Client\PersonalCocoon.cs" Link="Linked\PersonalCocoon.cs"/>
         <Compile Include="..\SSMP\Game\Client\GrubCocoonHits.cs" Link="Linked\GrubCocoonHits.cs"/>

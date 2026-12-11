@@ -145,6 +145,7 @@ internal class SaveManager {
     /// <summary>(coop, 0.3.21) The hook that sends this game's semi-persistent resets (<see cref="ResetSemiEverywhere"/>).
     /// </summary>
     private Hook? _resetSemiHook;
+    private Hook? _locketHook;
 
     /// <summary>(coop, 0.3.21) The game whose room saves send a shared enemy id's death (<see cref="OnRoomSaved"/>).
     /// </summary>
@@ -251,6 +252,8 @@ internal class SaveManager {
 
         // (coop) First, so a one-of-a-kind action's marker is closed before the frame's changes are compared
         ClaimHooks.Register();
+        _locketHook ??= new Hook(typeof(CollectableItem).GetMethod(nameof(CollectableItem.Take), [typeof(int), typeof(bool)])!,
+            OnTakeCollectable);
         FleaCampSeats.Register();
         // (coop, 0.3.22) after ClaimHooks, so its hand-in hook is the outer one: a refused hand-in opens no marker
         DeliveryCarrier.Register();
@@ -289,6 +292,20 @@ internal class SaveManager {
         MonoBehaviourUtil.Instance.OnUpdateEvent += _saveChanges.OnUpdate;
     }
 
+    private void OnTakeCollectable(Action<CollectableItem, int, bool> orig, CollectableItem item, int amount, bool counter) {
+        if (item.name != MemoryLockets.Item) {
+            orig(item, amount, counter);
+            return;
+        }
+
+        // A pickup and a purchase can both occur between polls. Preserve both changes.
+        SendComplexChanges("Collectables");
+        orig(item, amount, counter);
+        SendComplexChanges("Collectables");
+        SendComplexChanges("ToolEquips");
+        SendComplexChanges("ExtraToolEquips");
+    }
+
     /// <summary>
     /// Deregister the relevant hooks for save-related operations.
     /// </summary>
@@ -301,6 +318,8 @@ internal class SaveManager {
         DeliveryCarrier.Deregister();
         _saveGameHook?.Dispose();
         _saveGameHook = null;
+        _locketHook?.Dispose();
+        _locketHook = null;
         _resetSemiHook?.Dispose();
         _resetSemiHook = null;
         if (_roomSaves != null) _roomSaves.SavePersistentObjects -= OnRoomSaved;

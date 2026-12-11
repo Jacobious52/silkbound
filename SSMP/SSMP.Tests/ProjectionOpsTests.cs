@@ -24,6 +24,35 @@ public class ProjectionOpsTests {
     private static EntryChange C(string entry, string member, int value) => new(entry, member, value);
 
     [Fact]
+    public void Returning_guest_inherits_host_crest_and_slots_and_keeps_personal_slots() {
+        var spec = ComplexFieldSpecs.All["ToolEquips"];
+        var guest = ProjectionOps.Encode(true, [C("Hunter", "Slot.2", 1)]);
+        var host = ProjectionOps.Encode(true, [C("Reaper", "IsUnlocked", 1), C("Reaper", "Slot.3", 1)]);
+        var merged = ProjectionOps.MergeIntoSnapshot(guest, host, spec);
+        Assert.Equal(merged, ProjectionOps.MergeIntoSnapshot(merged, host, spec));
+        var changes = ProjectionOps.Decode(merged).Changes;
+        Assert.Contains(C("Hunter", "Slot.2", 1), changes);
+        Assert.Contains(C("Reaper", "Slot.3", 1), changes);
+        Assert.Contains(C("Reaper", "IsUnlocked", 1), changes);
+        Assert.Equal(new[] { C("Hunter", "Slot.2", 1) }, ProjectionOps.Diff(new(), P(("Hunter", "Slot.2", 1)), spec));
+    }
+
+    [Fact]
+    public void Shared_lockets_can_be_spent_independently_across_restart() {
+        var ledger = new MemoryLockets();
+        int balance = ledger.Change("host", "host", 0, 2, false);
+        Assert.Equal(-2, ledger.Change("host", "guest", balance, -2, false));
+        Assert.Equal(2, ledger.Available("host", "host", balance));
+        balance += ledger.Change("host", "host", balance, -1, false);
+        ledger = new MemoryLockets(ledger);
+        Assert.Equal(0, ledger.Available("host", "guest", balance));
+        Assert.Equal(1, ledger.Available("host", "host", balance));
+        balance += ledger.Change("host", "guest", balance, 1, true);
+        Assert.Equal(1, ledger.Available("host", "guest", balance));
+        Assert.Equal(2, ledger.Available("host", "host", balance));
+    }
+
+    [Fact]
     public void Two_concurrent_add_deltas_both_count() {
         var target = P(("Simple Key", "Amount", 1));
         ProjectionOps.Apply(target, [C("Simple Key", "Amount", 1), C("Simple Key", "Amount", 1)], Collectables, snapshot: false);

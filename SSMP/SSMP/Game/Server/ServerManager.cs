@@ -1426,6 +1426,7 @@ internal abstract class ServerManager : IServerManager {
             // We are running a Steel Soul save file, so we wipe the player-specific data for the player
             lock (ServerSaveData) {
                 ServerSaveData.PlayerSaveData.Remove(playerData.AuthKey);
+                ServerSaveData.LocketsSpent.Remove(playerData.AuthKey);
             }
 
             Logger.Info("  Wiped player save data (Steel Soul)");
@@ -2338,7 +2339,7 @@ internal abstract class ServerManager : IServerManager {
                     // rosary set goes back too (the first player's game pays it, BossRule's QuestRewards)
                     if (shared && pdVarName == ServerSaveData.Collectables &&
                         ServerSaveData.CarriedApart(out var collectables) && collectables == packet.SaveDataIndex) {
-                        serverValue = ServerSaveData.JoinedCollectables(GetPlayerSaveData(authKey));
+                        serverValue = ServerSaveData.JoinedCollectables(authKey, GetPlayerSaveData(authKey));
                     }
 
                     if (serverValue != null) {
@@ -2490,8 +2491,8 @@ internal abstract class ServerManager : IServerManager {
         bool shared
     ) {
         // (coop, 0.3.22) the delivery items in the shared Collectables are each carrier's own (DeliveryCarrier)
-        if (shared && name == ServerSaveData.Collectables && DeliveryCarrier.OwnEntries() is { Count: > 0 } ownNames) {
-            MergeCarriedUpdate(id, username, authKey, packet, spec, store, ownNames);
+        if (shared && name == ServerSaveData.Collectables) {
+            MergeCarriedUpdate(id, username, authKey, packet, spec, store, DeliveryCarrier.OwnEntries());
             return;
         }
 
@@ -2533,12 +2534,18 @@ internal abstract class ServerManager : IServerManager {
         ICollection<string> ownNames
     ) {
         var index = packet.SaveDataIndex;
+        byte[]? locketPickup = null;
         byte[]? sharedUpdate = null;
         byte[]? tags = null;
         try {
             var (absolute, changes) = ProjectionOps.Decode((byte[]) EncodeUtil.DecodeSaveDataValue(
                 ServerSaveData.Collectables, packet.Value)!);
             var (sharedChanges, own) = DeliveryCarrier.Split(changes, ownNames);
+            foreach (var change in sharedChanges.Where(MemoryLockets.IsAmount).ToArray()) {
+                sharedChanges.Remove(change);
+                var gain = ServerSaveData.UpdateLockets(authKey, index, change.Value, absolute);
+                if (gain > 0) locketPickup = ServerSaveData.Encode(ProjectionOps.Encode(false, [change with { Value = gain }]));
+            }
             if (sharedChanges.Count > 0) {
                 var update = ProjectionOps.Encode(absolute, sharedChanges);
                 global[index] = ServerSaveData.Encode(
@@ -2563,6 +2570,7 @@ internal abstract class ServerManager : IServerManager {
             }
 
             var updates = _netServer.GetUpdateManagerForClient(otherId);
+            if (locketPickup != null) updates?.SetSaveUpdate(index, locketPickup);
             if (sharedUpdate != null) {
                 updates?.SetSaveUpdate(index, sharedUpdate);
             }
