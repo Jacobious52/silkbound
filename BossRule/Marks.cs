@@ -133,7 +133,10 @@ internal static class Marks {
             var fsms = new Dictionary<string, string?>();
             foreach (var fsm in h.GetComponents<PlayMakerFSM>()) fsms.TryAdd(fsm.FsmName, fsm.ActiveStateName);
             var p = h.transform.position;
-            return new MarkEnemy(PathOf(h.transform), h.hp, p.x, p.y, fsms);
+            var animator = h.GetComponentInChildren<tk2dSpriteAnimator>(true);
+            var renderer = animator != null ? animator.GetComponent<Renderer>() : null;
+            return new MarkEnemy(PathOf(h.transform), h.hp, p.x, p.y, fsms, p.z,
+                animator?.CurrentClip?.name, animator?.CurrentFrame, renderer?.enabled);
         }).ToList();
 
     private static string PathOf(Transform t) => t.parent == null ? t.name : PathOf(t.parent) + "/" + t.name;

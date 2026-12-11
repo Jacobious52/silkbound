@@ -21,7 +21,8 @@ internal record MarkPlayer(string Name, string? Scene, float? X, float? Y);
 /// <summary>
 /// An enemy in a mark's record, with each of its FSMs' active state.
 /// </summary>
-internal record MarkEnemy(string Path, int Hp, float X, float Y, IReadOnlyDictionary<string, string?> Fsms);
+internal record MarkEnemy(string Path, int Hp, float X, float Y, IReadOnlyDictionary<string, string?> Fsms,
+    float Z = 0, string? Clip = null, int? Frame = null, bool? RendererEnabled = null);
 
 /// <summary>
 /// The last seconds of copied actions, in a ring of a fixed size, so a long night does not grow it.
