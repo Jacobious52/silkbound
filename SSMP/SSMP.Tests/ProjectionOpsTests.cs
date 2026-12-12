@@ -23,6 +23,21 @@ public class ProjectionOpsTests {
 
     private static EntryChange C(string entry, string member, int value) => new(entry, member, value);
 
+    [Theory]
+    [InlineData("ToolEquips", "Slot.3")]
+    [InlineData("ExtraToolEquips", "IsUnlocked")]
+    public void Shared_crest_snapshot_recovers_old_guest_unlocks_without_copying_loadouts(string field, string flag) {
+        var spec = ComplexFieldSpecs.All[field];
+        var host = ProjectionOps.Encode(true, [C("Wanderer", flag, 0), C("Other", "IsUnlocked", 1)]);
+        var guest = ProjectionOps.Encode(true, [C("Wanderer", flag, 1), C("Wanderer", "EquippedTool", 12)]);
+        var merged = ProjectionOps.MergeIntoSnapshot(host, guest, spec);
+        var changes = ProjectionOps.Decode(merged).Changes;
+        Assert.Contains(C("Wanderer", flag, 1), changes);
+        Assert.Contains(C("Other", "IsUnlocked", 1), changes);
+        Assert.DoesNotContain(changes, c => c.Member == "EquippedTool");
+        Assert.Equal(merged, ProjectionOps.MergeIntoSnapshot(merged, host, spec));
+    }
+
     [Fact]
     public void Returning_guest_inherits_host_crest_and_slots_and_keeps_personal_slots() {
         var spec = ComplexFieldSpecs.All["ToolEquips"];
