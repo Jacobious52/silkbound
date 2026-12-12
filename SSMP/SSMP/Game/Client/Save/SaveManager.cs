@@ -122,6 +122,8 @@ internal class SaveManager {
     /// The unscaled time of the last item container poll.
     /// </summary>
     private float _lastComplexPoll;
+    private bool _guestLoadoutReady;
+    private string? _lastGuestLoadout;
 
     /// <summary>
     /// (coop) Whether the update being applied is the server's value for this player's refused change of a one-of-a-kind
@@ -293,6 +295,8 @@ internal class SaveManager {
     /// Deregister the relevant hooks for save-related operations.
     /// </summary>
     public void DeregisterHooks() {
+        _guestLoadoutReady = false;
+        _lastGuestLoadout = null;
         SceneManager.activeSceneChanged -= OnSceneChanged;
 
         MonoBehaviourUtil.Instance.OnUpdateEvent -= ClaimHooks.OnUpdate;
@@ -389,8 +393,19 @@ internal class SaveManager {
         }
 
         _lastComplexPoll = Time.unscaledTime;
+        SendGuestLoadout();
         foreach (var name in _complexSyncFields) {
             SendComplexChanges(name);
+        }
+    }
+
+    private void SendGuestLoadout() {
+        if (_guestLoadoutReady && _netClient.IsConnected && !IsHostingServer) {
+            var loadout = CrestLoadout.Read(PlayerData.instance);
+            if (loadout != _lastGuestLoadout) {
+                CheckSendSaveUpdate(CrestLoadout.Field, () => EncodeSaveDataValue(CrestLoadout.Field, loadout));
+                _lastGuestLoadout = loadout;
+            }
         }
     }
 
@@ -943,6 +958,7 @@ internal class SaveManager {
         AutoSaveName autoSaveName
     ) {
         if (_netClient.IsConnected && !IsHostingServer && SkipsFriendSaves()) {
+            SendGuestLoadout();
             Logger.Info("Skipped the game's own save: this game plays in the host's world");
             callback?.Invoke(true);
             return;
@@ -1498,14 +1514,17 @@ internal class SaveManager {
         // (0.3.23 K8) the snapshot's values are a load: their refreshes are a load's (SaveChanges.Refreshes)
         _joining = true;
         try {
+            SaveDataMapping.PlayerDataIndices.TryGetValue(CrestLoadout.Field, out var loadoutIndex);
             SaveSyncRules.ApplyEach(
-                currentSave.SaveData,
+                // Crest unlocks create native slots. Restore personal tools after those slots exist.
+                currentSave.SaveData.OrderBy(pair => pair.Key == loadoutIndex),
                 UpdateSaveWithData,
                 (index, e) => Logger.Error($"Could not apply save data with index {index}, skipping:\n{e}")
             );
         } finally {
             _joining = false;
         }
+        _guestLoadoutReady = true;
     }
 
     /// <summary>
@@ -1524,6 +1543,11 @@ internal class SaveManager {
                 return;
             }
 
+            if (name == CrestLoadout.Field) {
+                CrestLoadout.Apply(pd, (string)DecodeSaveDataValue(name, encodedValue)!);
+                _lastGuestLoadout = CrestLoadout.Read(pd);
+                return;
+            }
             Logger.Info($"Received save update ({index}, {name})");
 
             if (ComplexFieldSpecs.All.ContainsKey(name)) {
