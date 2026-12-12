@@ -92,16 +92,17 @@ internal static class Marks {
             var dir = Path.Combine(_folder, id);
             Directory.CreateDirectory(dir);
             var file = MarkRecord.Safe(player) is { Length: > 0 } safe ? safe : "player";
-            var enemies = Enemies();
+            TryCapture(id, "screenshot", () => ScreenCapture.CaptureScreenshot(Path.Combine(dir, file + ".png")));
+            var enemies = new List<MarkEnemy>();
+            TryCapture(id, "enemies", () => CollectEnemies(id, enemies));
             var actions = Recent.Since(now);
-            SharedReports.Capture(id, scene, _api.ClientManager.IsSceneHost, enemies, actions, now);
-            ScreenCapture.CaptureScreenshot(Path.Combine(dir, file + ".png"));
+            TryCapture(id, "shared report", () => SharedReports.Capture(id, scene, _api.ClientManager.IsSceneHost, enemies, actions, now));
             File.WriteAllText(Path.Combine(dir, file + ".json"),
                 MarkRecord.Json(id, by, player, DateTimeOffset.Now, scene, Players(scene), enemies, actions, now));
             _log!.LogInfo($"[MARK] {id} by {by} in {scene}");
         } catch (Exception e) {
             // a mark must not break the night (a full disk, a locked folder)
-            _log!.LogWarning($"[MARK] {id} not written: {e.Message}");
+            _log!.LogWarning($"[MARK] {id} not written: {e}");
         }
     }
 
@@ -128,16 +129,32 @@ internal static class Marks {
     /// <summary>
     /// Each active enemy in the loaded scenes, with its FSMs' active states.
     /// </summary>
-    private static List<MarkEnemy> Enemies() =>
-        UnityEngine.Object.FindObjectsByType<HealthManager>(FindObjectsSortMode.None).Select(h => {
+    private static void CollectEnemies(string id, List<MarkEnemy> enemies) {
+        foreach (var h in UnityEngine.Object.FindObjectsByType<HealthManager>(FindObjectsSortMode.None)) {
+            if (h == null) continue;
             var fsms = new Dictionary<string, string?>();
-            foreach (var fsm in h.GetComponents<PlayMakerFSM>()) fsms.TryAdd(fsm.FsmName, fsm.ActiveStateName);
+            foreach (var fsm in h.GetComponents<PlayMakerFSM>()) {
+                TryCapture(id, "enemy FSM", () => fsms.TryAdd(fsm.FsmName, fsm.ActiveStateName));
+            }
             var p = h.transform.position;
-            var animator = h.GetComponentInChildren<tk2dSpriteAnimator>(true);
-            var renderer = animator != null ? animator.GetComponent<Renderer>() : null;
-            return new MarkEnemy(PathOf(h.transform), h.hp, p.x, p.y, fsms, p.z,
-                animator?.CurrentClip?.name, animator?.CurrentFrame, renderer?.enabled);
-        }).ToList();
+            var enemy = new MarkEnemy(PathOf(h.transform), h.hp, p.x, p.y, fsms, p.z);
+            TryCapture(id, "enemy animation", () => {
+                var animator = h.GetComponentInChildren<tk2dSpriteAnimator>(true);
+                if (animator != null)
+                    enemy = enemy with { Clip = animator.CurrentClip?.name, Frame = animator.CurrentFrame,
+                        RendererEnabled = animator.GetComponent<Renderer>()?.enabled };
+            });
+            enemies.Add(enemy);
+        }
+    }
+
+    private static void TryCapture(string id, string section, Action capture) {
+        try {
+            capture();
+        } catch (Exception e) {
+            _log?.LogWarning($"[MARK] {id} failed to capture {section}: {e}");
+        }
+    }
 
     private static string PathOf(Transform t) => t.parent == null ? t.name : PathOf(t.parent) + "/" + t.name;
 }
