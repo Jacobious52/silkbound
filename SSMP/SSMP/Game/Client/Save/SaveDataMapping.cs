@@ -196,6 +196,13 @@ internal class SaveDataMapping {
             PersistentIntIndices.Add(persistentIntData, index++);
         }
 
+        // A mod-owned personal save field, appended after the game's indices for compatibility.
+        PlayerDataIndices.Add(CrestLoadout.Field, index);
+        PlayerDataVarProperties.Add(CrestLoadout.Field, new VarProperties {
+            Sync = true, SyncType = SyncType.Player, IgnoreSceneHost = true,
+            VarType = "System.String", Kind = SaveKind.Personal
+        });
+
         // Process special "InitialValue" values in the PlayerData variable properties
         // These values can only be string lists or integers, but are read by the JSON deserializer, which means that
         // they'll be of type JArray or Int64 (long), so we convert them to their proper values
