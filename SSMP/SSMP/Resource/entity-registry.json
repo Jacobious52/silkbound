@@ -2,16 +2,16 @@
   {
     "base_object_name": "Blue Whale Boss",
     "parent_name": "Boss Scene",
-    "type": "Unlisted",
+    "type": "BlueWhale",
     "components": ["Rotation"],
     "children": [
       {
         "base_object_name": "Sorting Group",
-        "type": "Unlisted",
+        "type": "BlueWhale",
         "children": [
           {
             "base_object_name": "Head",
-            "type": "Unlisted",
+            "type": "BlueWhale",
             "components": ["Rotation"],
             "fsm_names": ["Control"]
           }

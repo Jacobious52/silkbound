@@ -149,7 +149,11 @@ internal class EntityProcessor {
                 return;
             }
         } else if (UseStableSceneId) {
-            id = GetStableSceneId(gameObject);
+            // The whale is discovered through both its root and its head. Its intro
+            // moves the rig during registration, so a position hash can register it twice.
+            id = foundEntry.Type == EntityType.BlueWhale
+                ? PreMadeIds.WhalePart(gameObject.scene.name, gameObject.name)
+                : GetStableSceneId(gameObject);
 
             if (_entities.TryGetValue(id, out var existingEntity)) {
                 if (existingEntity.Object.Host != gameObject) {
@@ -243,6 +247,7 @@ internal class EntityProcessor {
                 entity.InitializeHost();
             } else {
                 // Since this is a late load we need to update the 'active' state of the entity
+                if (foundEntry.Type == EntityType.BlueWhale) entity.InitializeClient();
                 entity.UpdateIsActive(true);
             }
         }

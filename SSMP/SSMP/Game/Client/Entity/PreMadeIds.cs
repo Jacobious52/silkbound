@@ -13,6 +13,10 @@ namespace SSMP.Game.Client.Entity;
 /// Unity-free, so it is tested without the game.
 /// </summary>
 internal static class PreMadeIds {
+    // The additive boss scene has one rig with three uniquely named network parts.
+    public static ushort WhalePart(string scene, string part) =>
+        Hash(scene, [("Blue Whale Boss", 0f, 0f, 0f), (part, 0f, 0f, 0f)]);
+
     private const string Marker = "@premade:";
 
     /// <summary>The hierarchy (root first: name and local position) an object's id is hashed from: its own; for a

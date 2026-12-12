@@ -230,7 +230,7 @@ internal class Entity {
 
         Type = type;
         _nativeFlock = type == EntityType.Brushflit && FlockCopies.TracksFlockCopies();
-        _uninterruptedStartup = _nativeFlock || NativeStartup.KeepsHiveRunning(type);
+        _uninterruptedStartup = _nativeFlock || type == EntityType.BlueWhale || NativeStartup.KeepsHiveRunning(type);
 
         _isControlled = true;
 
@@ -1261,7 +1261,7 @@ internal class Entity {
         ActivateGameObject self
     ) {
         // If the game object in the action is not our host game object, we skip it
-        if (self.Fsm.GetOwnerDefaultTarget(self.gameObject) != Object.Host || Object.Host == null) {
+        if (Type == EntityType.BlueWhale || self.Fsm.GetOwnerDefaultTarget(self.gameObject) != Object.Host || Object.Host == null) {
             orig(self);
             return;
         }

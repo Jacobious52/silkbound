@@ -270,5 +270,6 @@ internal enum EntityType {
     /// (Silkbound, before Sea of Sorrow) An enemy the registry doesn't name (a game update's new one), shared the way
     /// most entries are: EntityRegistry.TryGetUnlisted.
     /// </summary>
-    Unlisted
+    Unlisted,
+    BlueWhale
 }

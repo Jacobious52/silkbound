@@ -17,8 +17,12 @@ public class BlueWhaleRegistryTests {
         var head = Assert.Single(group.GetProperty("children").EnumerateArray());
         Assert.Equal("Head", head.GetProperty("base_object_name").GetString());
         Assert.Contains("Control", head.GetProperty("fsm_names").EnumerateArray().Select(e => e.GetString()));
-        foreach (var part in new[] { whale, group, head }) {
-            Assert.True(Enum.TryParse<EntityType>(part.GetProperty("type").GetString(), out _));
+        var parts = new[] { whale, group, head };
+        foreach (var part in parts) {
+            Assert.Equal(nameof(EntityType.BlueWhale), part.GetProperty("type").GetString());
         }
+        var ids = parts.Select(part => PreMadeIds.WhalePart("Bay_Island_Basement_boss",
+            part.GetProperty("base_object_name").GetString()!));
+        Assert.Equal(3, ids.Distinct().Count());
     }
 }
