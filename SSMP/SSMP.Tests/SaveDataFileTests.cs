@@ -10,6 +10,14 @@ using Xunit;
 // the friend, and None for the friend after a save and rejoin (the world sweep, c-wsweep-host-p3-1.log).
 public class SaveDataFileTests {
     [Fact]
+    public void Temporary_invincibility_keeps_its_index_but_does_not_sync() {
+        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "save-data.json")));
+        var fields = json.RootElement.GetProperty("playerData");
+        Assert.Equal("isInvincible", fields.EnumerateObject().ElementAt(947).Name);
+        Assert.False(fields.GetProperty("isInvincible").GetProperty("Sync").GetBoolean());
+    }
+
+    [Fact]
     public void The_caravan_lech_is_synced_under_the_scene_the_game_saves_it_in() {
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "save-data.json")));
         var item = Assert.Single(json.RootElement.GetProperty("persistentBoolItems").EnumerateArray().Where(e =>
