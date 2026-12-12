@@ -1539,7 +1539,9 @@ internal class SaveManager {
         var sceneData = SceneData.instance;
 
         if (SaveDataMapping.PlayerDataIndices.TryGetValue(index, out var name)) {
-            if (CheckPlayerSpecificHosting(SaveDataMapping.PlayerDataVarProperties, name)) {
+            // Older guest snapshots can still contain transient values such as isInvincible.
+            if (!SaveDataMapping.PlayerDataVarProperties[name].Sync ||
+                CheckPlayerSpecificHosting(SaveDataMapping.PlayerDataVarProperties, name)) {
                 return;
             }
 

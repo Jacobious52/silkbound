@@ -7585,7 +7585,7 @@
       "Kind": "Shared"
     },
     "isInvincible": {
-      "Sync": true,
+      "Sync": false,
       "SyncType": "Player",
       "IgnoreSceneHost": true,
       "VarType": "System.Boolean",

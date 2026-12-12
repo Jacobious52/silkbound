@@ -29,8 +29,13 @@ internal static class ArenaWaves {
     /// <summary>The scene host's wave of each arena in this room (a following game).</summary>
     private static readonly Dictionary<string, int> HostWave = new();
 
-    /// <summary>The last wave this game started for each arena, its start being wave 0 (a following game).</summary>
-    private static readonly Dictionary<string, int> Kicked = new();
+    // A fresh BattleScene can reuse the same path after a retry in the same room.
+    private sealed class Progress {
+        public int Kicked = -1;
+        public BattleWave? Pending;
+    }
+
+    private static readonly ConditionalWeakTable<BattleScene, Progress> Local = new();
 
     private sealed class Spawn {
         public Vector3? LocalPosition;
@@ -95,7 +100,8 @@ internal static class ArenaWaves {
         if (room != null && ArenaWins.NotSceneHost?.Invoke() == true &&
             ArenaWins.CatalogRoom?.Invoke(room) == false && Follows() && !StartGate.BattleCompleted(__instance)) {
             NewRoom(room);
-            Kicked.TryAdd(PathOf(__instance.transform), 0);
+            var progress = Local.GetOrCreateValue(__instance);
+            if (progress.Kicked < 0) progress.Kicked = 0;
         }
 
         SendWave(__instance, 0);
@@ -109,7 +115,18 @@ internal static class ArenaWaves {
             .Select(f => f.GetMethod()?.Name).Where(n => n != null);
         Debug.Log($"[BossRule] Arena wave made: {PathOf(__instance.transform)} {waveNumber} (current {__instance.currentWave}, " +
                   $"from {string.Join(" < ", from ?? Enumerable.Empty<string?>())})");
+        // currentWave is still zero during the first delay, and holds the previous index on later delays.
+        if (waveNumber >= 0 && waveNumber < __instance.waves.Count) {
+            var progress = Local.GetOrCreateValue(__instance);
+            progress.Kicked = waveNumber;
+            progress.Pending = __instance.waves[waveNumber];
+        }
         SendWave(__instance, waveNumber);
+    }
+
+    public static void WaveStartedPostfix(BattleWave __instance, BattleScene ___battleScene) {
+        if (___battleScene != null && Local.TryGetValue(___battleScene, out var progress) &&
+            progress.Pending == __instance) progress.Pending = null;
     }
 
     /// <summary>
@@ -120,7 +137,7 @@ internal static class ArenaWaves {
 
     /// <summary>The scene host's arena at path in room started that wave: this game's follows at the next look.</summary>
     public static void Received(string room, string text) {
-        if (ArenaWave.Parse(text) is not var (path, wave)) return;
+        if (ArenaWave.Parse(text) is not var (path, wave) || wave < 0) return;
         NewRoom(room);
         if (!HostWave.TryGetValue(path, out var had) || wave > had) HostWave[path] = wave;
         _nextLook = 0f;
@@ -149,19 +166,20 @@ internal static class ArenaWaves {
         foreach (var battle in Object.FindObjectsByType<BattleScene>(FindObjectsSortMode.None)) {
             var path = PathOf(battle.transform);
             if (!battle.isActiveAndEnabled || !HostWave.TryGetValue(path, out var hostWave)) continue;
+            // A stale out-of-range maximum would mask every subsequent valid announcement.
+            if (hostWave >= battle.waves.Count) HostWave.Remove(path);
             var started = StartGate.BattleStarted(battle);
-            var kicked = Math.Max(Kicked.TryGetValue(path, out var k) ? k : -1, started ? battle.currentWave : -1);
+            var progress = Local.GetOrCreateValue(battle);
+            var kicked = Math.Max(progress.Kicked, started ? battle.currentWave : -1);
             var step = ArenaWave.For(started, StartGate.BattleCompleted(battle), kicked, hostWave,
-                started || kicked >= 0 || LocalHeroCanStart(battle));
+                started || kicked >= 0 || LocalHeroCanStart(battle), progress.Pending != null, battle.waves.Count);
             if (step == WaveStep.Start) {
-                Kicked[path] = 0;
                 battle.StartBattle();
             } else if (step == WaveStep.Wave) {
-                Kicked[path] = kicked + 1;
                 battle.StartCoroutine((IEnumerator) StartWave.Invoke(battle, [kicked + 1]));
             }
 
-            if (step != WaveStep.None) Debug.Log($"[BossRule] The arena {path} follows the room's: {step} {Kicked[path]}");
+            if (step != WaveStep.None) Debug.Log($"[BossRule] The arena {path} follows the room's: {step} {progress.Kicked}");
         }
     }
 
@@ -197,7 +215,7 @@ internal static class ArenaWaves {
     private static bool Following(BattleScene battle) {
         var room = GameManager.SilentInstance?.sceneName;
         return room != null && ArenaWins.NotSceneHost?.Invoke() == true && ArenaWins.CatalogRoom?.Invoke(room) == false &&
-               Follows() && HostWave.ContainsKey(PathOf(battle.transform));
+               Follows() && HostWave.TryGetValue(PathOf(battle.transform), out var wave) && wave < battle.waves.Count;
     }
 
     private static void SendWave(BattleScene battle, int wave) {
@@ -215,7 +233,6 @@ internal static class ArenaWaves {
         if (room == _room) return;
         _room = room;
         HostWave.Clear();
-        Kicked.Clear();
     }
 
     private static string PathOf(Transform t) => t.parent == null ? t.name : PathOf(t.parent) + "/" + t.name;
