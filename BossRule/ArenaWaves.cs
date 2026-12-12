@@ -73,7 +73,7 @@ internal static class ArenaWaves {
                 // An authority handoff can leave a wave member without its original spawn record.
                 // Compare it with the player in the arena using a larger margin in that case.
                 if (!spawn.LocalPosition.HasValue && !hero) continue;
-                var origin = spawn.LocalPosition is { } local ? wave.transform.TransformPoint(local) : hero.transform.position;
+                var origin = spawn.LocalPosition is { } local ? wave.transform.TransformPoint(local) : hero!.transform.position;
                 var delta = child.position - origin;
                 bool outside = child.gameObject.activeInHierarchy &&
                     ArenaWave.EscapedInRoom(delta.x, delta.y, game.sceneWidth, game.sceneHeight,

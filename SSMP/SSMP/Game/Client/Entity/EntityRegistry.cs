@@ -75,9 +75,7 @@ internal static class EntityRegistry {
     /// </summary>
     private static readonly string[] LeftUnshared = [
         "Black_Thread_Core", "Music Box Bell", "Pierce Dmg Receiver", "Song Pilgrim Target", "Slab Alarm Prisoner", "NPC",
-        "Enemy",
-        // These clams open for the nearby hero. Each player needs the native activation trigger.
-        "Clam Ground", "Clam Air"
+        "Enemy"
     ];
 
     /// <summary>

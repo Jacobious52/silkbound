@@ -347,6 +347,18 @@
         {
             "Type": "MusicCue",
             "Name": "Wisp"
+        },
+        {
+            "Type": "MusicCue",
+            "Name": "BayIslandLab"
+        },
+        {
+            "Type": "MusicCue",
+            "Name": "BayIslandStorm"
+        },
+        {
+            "Type": "MusicCue",
+            "Name": "Lifeblood Boss"
         }
     ],
     "Item2": [
