@@ -197,10 +197,19 @@ internal class SaveDataMapping {
         }
 
         // A mod-owned personal save field, appended after the game's indices for compatibility.
-        PlayerDataIndices.Add(CrestLoadout.Field, index);
+        PlayerDataIndices.Add(CrestLoadout.Field, index++);
         PlayerDataVarProperties.Add(CrestLoadout.Field, new VarProperties {
             Sync = true, SyncType = SyncType.Player, IgnoreSceneHost = true,
             VarType = "System.String", Kind = SaveKind.Personal
+        });
+
+        // Append after existing wire IDs so older saves keep their item and crest indices.
+        // Bay's lab keyhole stores its unlock on the receptacle, separately from the consumed key.
+        var labDoor = new PersistentItemKey { SceneName = "Bay_Island", Id = "Interactable Parent" };
+        PersistentBoolIndices.Add(labDoor, index);
+        PersistentBoolVarProperties.Add(labDoor, new VarProperties {
+            Sync = true, SyncType = SyncType.Server, IgnoreSceneHost = true,
+            VarType = "System.Boolean"
         });
 
         // Process special "InitialValue" values in the PlayerData variable properties
