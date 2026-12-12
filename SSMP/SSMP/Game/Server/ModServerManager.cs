@@ -14,6 +14,7 @@ using SSMP.Networking.Transport.UDP;
 using SSMP.Game.Server.Save;
 using SSMP.Game.Client;
 using SSMP.Game.Client.Save;
+using SSMP.Game.Client.Save.Complex;
 using SSMP.Hooks;
 using SSMP.Ui;
 using SSMP.Util;
@@ -168,6 +169,22 @@ internal class ModServerManager : ServerManager {
                              (SaveDataMapping.Instance.PersistentBoolIndices.ContainsSecond(index) ||
                               SaveDataMapping.Instance.PersistentIntIndices.ContainsSecond(index))
                 );
+
+                if (InternalServerSettings.ItemSharing) {
+                    // Before 512, guest purchases lived in personal snapshots. Include them
+                    // and the saved group snapshot before anyone receives the host's unlocks.
+                    var stores = serverSave.PlayerSaveData.Values.Append(serverSave.GlobalSaveData);
+                    foreach (var field in new[] { "ToolEquips", "ExtraToolEquips" }) {
+                        if (!SaveDataMapping.Instance.PlayerDataIndices.TryGetValue(field, out var index)) continue;
+                        var merged = ServerSaveData.Stored(ServerSaveData.GlobalSaveData, index, field);
+                        foreach (var store in stores) {
+                            if (ServerSaveData.Stored(store, index, field) is { } unlocks) {
+                                merged = ProjectionOps.MergeIntoSnapshot(merged, unlocks, ComplexFieldSpecs.All[field]);
+                            }
+                        }
+                        if (merged != null) ServerSaveData.GlobalSaveData[index] = EncodeUtil.EncodeSaveDataValue(merged, field);
+                    }
+                }
 
                 Logging.Logger.Info($"Loaded remote players' save data from: {modSavePath}");
             } else {
