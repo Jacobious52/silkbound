@@ -117,11 +117,12 @@ internal sealed class Rebind {
     private void GoDown(HeroController hero) {
         var hazard = RebindRule.OnSafeGround(_lastHazard is not (HazardType.ENEMY or HazardType.NON_HAZARD or HazardType.EXPLOSION),
             _lastHitFrame, Time.frameCount);
+        // Finish locating the cocoon before suppressing any further death calls.
+        _downAt = hazard ? SafeGround(hero) : hero.transform.position;
+        _downScene = GameManager.instance.sceneName;
         _down = true;
         _expiredSent = false;
         _letGoHeld = 0f;
-        _downScene = GameManager.instance.sceneName;
-        _downAt = hazard ? SafeGround(hero) : hero.transform.position;
         _windowEnd = Time.unscaledTime + Settings.RebindWindowSeconds;
         // a Bind under way at another's cocoon fails: the server's wait for it ends
         if (_rescuing is { } target) _send(new RebindMessage { Kind = (byte) RebindKind.Failed, Scene = _downScene, Player = target });
@@ -136,11 +137,9 @@ internal sealed class Rebind {
 
     /// <summary>The hazard's respawn point on the ground below it, as the game's hazard respawn finds it.</summary>
     private static Vector3 SafeGround(HeroController hero) {
-        Vector2 at = PlayerData.instance.hazardRespawnLocation;
-        object[] args = [Vector2.zero, at, true];
-        var found = (bool) AccessTools.Method(typeof(HeroController), "TryFindGroundPoint").Invoke(hero, args);
-        var ground = found ? (Vector2) args[0] : at;
-        return new Vector3(ground.x, ground.y, hero.transform.position.z);
+        var ground = hero.FindGroundPoint(PlayerData.instance.hazardRespawnLocation, true);
+        ground.z = hero.transform.position.z;
+        return ground;
     }
 
     /// <summary>Once per frame: the window's end, a rescue Bind's start and end, the rescue count's resets.</summary>
