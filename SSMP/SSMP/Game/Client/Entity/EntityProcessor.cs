@@ -93,7 +93,15 @@ internal class EntityProcessor {
     /// </summary>
     /// <returns>The instance of this class for convenience.</returns>
     public EntityProcessor Process() {
-        Process(GameObject);
+        // The additive whale scene can expose only the head to the FSM scan. Register
+        // the whole rig so its head keeps the same body references on both machines.
+        if (UseStableSceneId && GameObject.name == "Head" &&
+            GameObject.transform.parent is { name: "Sorting Group" } group &&
+            group.parent is { name: "Blue Whale Boss" } whale) {
+            Process(whale.gameObject);
+        } else {
+            Process(GameObject);
+        }
         return this;
     }
 

@@ -1,5 +1,25 @@
 [
   {
+    "base_object_name": "Blue Whale Boss",
+    "parent_name": "Boss Scene",
+    "type": "Unlisted",
+    "components": ["Rotation"],
+    "children": [
+      {
+        "base_object_name": "Sorting Group",
+        "type": "Unlisted",
+        "children": [
+          {
+            "base_object_name": "Head",
+            "type": "Unlisted",
+            "components": ["Rotation"],
+            "fsm_names": ["Control"]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "base_object_name": "Hand L",
     "type": "GrandMotherSilkHand",
     "parent_name": "Silk Boss",
