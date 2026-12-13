@@ -1133,6 +1133,10 @@ internal partial class GamePatcher {
         IHitResponder.HitResponse response = IHitResponder.Response.None;
         try {
             response = orig(self, hitInstance);
+            if (self && taker && self.name is "Head" or "Head(Clone)" &&
+                self.transform.Find("Head Collider Submerge") != null) {
+                Logger.Info($"Whale contact local={local} remote={remote} result={response.response} hp={hp}->{taker.hp}");
+            }
             return response;
         } finally {
             (_hitSource, _hitIsFirst) = (source, first);

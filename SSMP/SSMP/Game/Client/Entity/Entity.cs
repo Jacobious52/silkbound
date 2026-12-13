@@ -355,6 +355,10 @@ internal class Entity {
 
         _components = new Dictionary<EntityComponentType, EntityComponent>();
         HandleComponents(types);
+        if (!_hasParent && WhalePose.Matches(hostObject.scene.name, hostObject.name,
+                hostObject.transform.parent?.name, hostObject.transform.parent?.parent?.name)) {
+            _components[EntityComponentType.WhalePose] = new WhalePoseComponent(_netClient, Id, Object);
+        }
 
         // (coop) a corpse that follows the scene host's goes through the thrown component (HealthManagerComponent)
         if (_components.TryGetValue(EntityComponentType.Health, out var health) && health is HealthManagerComponent hm &&
@@ -982,7 +986,9 @@ internal class Entity {
 
             // The hidden host object stands where its client object is, so the scene's objects that track it (a
             // boss's stage spotlights) see the enemy where the players do
-            if (Object.Client != null) {
+            // The whale's original head must stay attached while its parent dives, including before
+            // a runner is assigned. WhalePoseComponent places the parent relative to the copy instead.
+            if (Object.Client != null && !_components.ContainsKey(EntityComponentType.WhalePose)) {
                 if (_hasParent) {
                     Object.Host.transform.localPosition = Object.Client.transform.localPosition;
                 } else {

@@ -144,6 +144,17 @@ internal static class Marks {
                     enemy = enemy with { Clip = animator.CurrentClip?.name, Frame = animator.CurrentFrame,
                         RendererEnabled = animator.GetComponent<Renderer>()?.enabled };
             });
+            if (h.name is "Head" or "Head(Clone)" && h.transform.Find("Head Collider Submerge") != null) {
+                TryCapture(id, "whale hitboxes", () => {
+                    var boxes = h.GetComponentsInChildren<Collider2D>(true).Select(box => {
+                        var bounds = box.bounds;
+                        return new MarkBox(box.name, box.gameObject.activeInHierarchy, box.enabled,
+                            box.gameObject.layer, bounds.center.x, bounds.center.y, bounds.size.x, bounds.size.y);
+                    }).ToList();
+                    enemy = enemy with { Invincible = h.IsInvincible,
+                        InvincibleFromDirection = h.InvincibleFromDirection, HeadBoxes = boxes };
+                });
+            }
             enemies.Add(enemy);
         }
     }
