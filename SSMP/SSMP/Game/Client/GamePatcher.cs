@@ -1105,6 +1105,7 @@ internal partial class GamePatcher {
         HealthManager self,
         HitInstance hitInstance
     ) {
+        if (Entity.Entity.WaitingForCrewWave(self.gameObject)) return IHitResponder.Response.None;
         var (source, first) = (_hitSource, _hitIsFirst);
         _hitSource = hitInstance.Source;
         _hitIsFirst = hitInstance.IsFirstHit;

@@ -19,6 +19,37 @@ internal static class ArenaWave {
         : !started ? kicked < 0 && canStart ? WaveStep.Start : WaveStep.None
         : kicked < hostWave ? WaveStep.Wave : WaveStep.None;
 
+    // This boss uses a catalog intro, then a regular four-wave BattleScene.
+    public const string CrewRoom = "Bay_Cave_11";
+    public static bool Tracks(string room, bool? catalog) =>
+        catalog == false || (catalog == true && room == CrewRoom);
+
+    // The standby states observed on the original room runner before these waves.
+    public static bool MissedCrewStart(string name, string state) => (name, state) switch {
+        ("Bay Pirate Hook Fly Kelp Variant" or "Bay Pirate Cannon Kelp Variant", "Fly In Ready") => true,
+        ("Bay Pirate Crab Kelp Variant", "Corpse") => true,
+        ("Bay Pirate Hulk Kelp Variant", "Kelp Rest") => true,
+        _ => false
+    };
+
+    public static string? CrewStandby(string name, string state) => (name, state) switch {
+        ("Bay Pirate Hook Fly Kelp Variant" or "Bay Pirate Cannon Kelp Variant", "Set Hook Parameters") => "Fly In Ready",
+        ("Bay Pirate Crab Kelp Variant", "Init") => "Corpse",
+        ("Bay Pirate Hulk Kelp Variant", "Init") => "Kelp Rest",
+        _ => null
+    };
+
+    // WaveEnd may run twice before the delayed StartWave coroutine updates currentWave.
+    public static bool DuplicateAdvance(int current, int kicked, bool pending) =>
+        pending && kicked == current + 1;
+
+    // A promoted follower can retain the first two waves' hidden originals. Only accept
+    // the observed layout after the occupied last wave empties and stays clear.
+    public static bool FortCleared(int wave, int waves, int counted, int threshold, int first, int second,
+        int last, bool followed, bool sawLast, bool live, float clearSeconds) =>
+        wave == 2 && waves == 3 && counted == 4 && threshold == 0 && first == 2 && second == 2 &&
+        last == 0 && followed && sawLast && !live && clearSeconds >= 2f;
+
     // A whole room's span plus clearance allows for normal jumps and offscreen entrances.
     public static bool Escaped(float dx, float dy, float width, float height) =>
         width > 0 && height > 0 && (System.Math.Abs(dx) > width + 16 || System.Math.Abs(dy) > height + 16);

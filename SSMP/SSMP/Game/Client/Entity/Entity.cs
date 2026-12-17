@@ -428,6 +428,17 @@ internal class Entity {
 
     public static GameObject? OriginalOf(GameObject copy) => Originals.TryGetValue(copy, out var original) ? original : null;
 
+    // A guest's clone has no parent. Resolve its stage in the authored wave hierarchy.
+    internal static bool WaitingForCrewWave(GameObject target) {
+        if (global::GameManager.SilentInstance?.sceneName != CrewWave.Room) return false;
+        var original = OriginalOf(target) ?? target;
+        if (original == null || original.transform.parent is not { } parent ||
+            !parent.TryGetComponent<BattleWave>(out var wave)) return false;
+        var battle = wave.GetComponentInParent<BattleScene>(true);
+        return battle != null && CrewWave.Waiting(battle.waves.IndexOf(wave), battle.currentWave, battle.waves.Count);
+    }
+
+
     /// <summary>
     /// (Silkbound 0.3.27) What a room object that follows an enemy's part (FollowTransform, FollowRotation) follows in a
     /// game where that enemy is shown by its copy: the same part of the copy, while the scene object's part is hidden.
@@ -1610,6 +1621,7 @@ internal class Entity {
         Thrown?.HandsOver();
 
         var restartOnEnable = _fsms.Host.Select(fsm => fsm.Fsm.RestartOnEnable).ToArray();
+        var clientActiveForCrew = Object.Client.activeSelf && WaitingForCrewWave(Object.Host);
         List<int>? enterAgain = null;
         for (var fsmIndex = 0; fsmIndex < _fsms.Host.Count; fsmIndex++) {
             var fsm = _fsms.Host[fsmIndex];
@@ -1637,6 +1649,16 @@ internal class Entity {
             // (coop, 0.3.23) A coroutine an entered action starts is refused while the original is inactive, with a
             // logged error and no exception: Coral_02's Pilgrim BellThrower's Patrol walk, so it stood still. That
             // state is entered again too (TakeoverStates)
+            // During a transfer, entering a queued crew member's setup state on an
+            // inactive object can strand it in Init when the next BATTLE START arrives.
+            if (clientActiveForCrew &&
+                CrewWave.RestoreAfterEnable(fsm.FsmName, snapshot.CurrentState)) {
+                (enterAgain ??= []).Add(fsmIndex);
+                fsm.Fsm.RestartOnEnable = false;
+                fsm.Fsm.Started = true;
+                continue;
+            }
+
             var refused = false;
             void Refused(string message, string _, LogType type) =>
                 refused |= type == LogType.Error && TakeoverStates.RefusedCoroutine(message);

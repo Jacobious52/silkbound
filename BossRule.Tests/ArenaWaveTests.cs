@@ -3,6 +3,64 @@ using Xunit;
 namespace BossRule.Tests;
 
 public class ArenaWaveTests {
+    [Fact]
+    public void Only_known_stalled_setup_states_return_to_standby() {
+        Assert.Equal("Fly In Ready", ArenaWave.CrewStandby("Bay Pirate Cannon Kelp Variant", "Set Hook Parameters"));
+        Assert.Equal("Corpse", ArenaWave.CrewStandby("Bay Pirate Crab Kelp Variant", "Init"));
+        Assert.Equal("Kelp Rest", ArenaWave.CrewStandby("Bay Pirate Hulk Kelp Variant", "Init"));
+        Assert.Null(ArenaWave.CrewStandby("Bay Pirate Hulk Kelp Variant", "Attack"));
+        Assert.Null(ArenaWave.CrewStandby("Unrelated", "Init"));
+    }
+
+    [Fact]
+    public void Only_the_crew_uses_wave_follow_with_a_catalog_intro() {
+        Assert.True(ArenaWave.Tracks("Bay_Cave_11", true));
+        Assert.False(ArenaWave.Tracks("Bay_Cave_10", true));
+        Assert.False(ArenaWave.Tracks("Bay_Cave_11", null));
+        Assert.True(ArenaWave.Tracks("Bay_Fort_08", false));
+    }
+
+    [Theory]
+    [InlineData("Bay Pirate Hulk Kelp Variant", "Kelp Rest", true)]
+    [InlineData("Bay Pirate Hook Fly Kelp Variant", "Fly In Ready", true)]
+    [InlineData("Bay Pirate Cannon Kelp Variant", "Fly In Ready", true)]
+    [InlineData("Bay Pirate Crab Kelp Variant", "Corpse", true)]
+    [InlineData("Bay Pirate Crab Kelp Variant", "Init", false)]
+    [InlineData("Bay Pirate Hulk Kelp Variant", "Attack", false)]
+    [InlineData("Bay Pirate Hulk Kelp Variant(Clone)", "Kelp Rest", false)]
+    public void Retry_only_known_standby_states(string actor, string state, bool retry) =>
+        Assert.Equal(retry, ArenaWave.MissedCrewStart(actor, state));
+
+    [Theory]
+    [InlineData(0, 1, true, true)]
+    [InlineData(1, 2, true, true)]
+    [InlineData(1, 1, true, false)]
+    [InlineData(0, 1, false, false)]
+    [InlineData(2, 2, false, false)]
+    public void Only_suppress_a_second_advance_during_the_next_wave_delay(
+        int current, int kicked, bool pending, bool duplicate) =>
+        Assert.Equal(duplicate, ArenaWave.DuplicateAdvance(current, kicked, pending));
+
+    [Fact]
+    public void Fort_handover_requires_the_captured_stale_count_and_a_confirmed_empty_final_wave() {
+        static bool Clear(int wave = 2, int waves = 3, int count = 4, int threshold = 0, int first = 2,
+            int second = 2, int last = 0, bool followed = true, bool sawLast = true, bool live = false,
+            float seconds = 2f) => ArenaWave.FortCleared(wave, waves, count, threshold, first, second, last,
+                followed, sawLast, live, seconds);
+        Assert.True(Clear());
+        Assert.False(Clear(last: 1)); // guest snapshot
+        Assert.False(Clear(live: true));
+        Assert.False(Clear(sawLast: false));
+        Assert.False(Clear(followed: false));
+        Assert.False(Clear(seconds: 1.99f));
+        Assert.False(Clear(count: 5));
+        Assert.False(Clear(first: 1));
+        Assert.False(Clear(second: 3));
+        Assert.False(Clear(threshold: 1));
+        Assert.False(Clear(wave: 1));
+        Assert.False(Clear(waves: 4));
+    }
+
     [Theory]
     [InlineData(-295, 1218, 140, 180, true)] // Chapel capture, relative to the fight
     [InlineData(0, -197, 140, 180, true)]

@@ -29,6 +29,7 @@
         <Compile Include="..\SSMP\Game\Client\Entity\RandomChildPicks.cs" Link="Linked\RandomChildPicks.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\TakeoverBodies.cs" Link="Linked\TakeoverBodies.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\TakeoverStates.cs" Link="Linked\TakeoverStates.cs"/>
+        <Compile Include="..\SSMP\Game\Client\Entity\CrewWave.cs" Link="Linked\CrewWave.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\LateEffects.cs" Link="Linked\LateEffects.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\GrabHandover.cs" Link="Linked\GrabHandover.cs"/>
         <Compile Include="..\SSMP\Game\Server\EntityRunners.cs" Link="Linked\EntityRunners.cs"/>
