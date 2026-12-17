@@ -34,6 +34,7 @@
         <Compile Include="..\SSMP\Game\Client\Entity\LateEffects.cs" Link="Linked\LateEffects.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\GrabHandover.cs" Link="Linked\GrabHandover.cs"/>
         <Compile Include="..\SSMP\Game\Server\EntityRunners.cs" Link="Linked\EntityRunners.cs"/>
+        <Compile Include="..\SSMP\Game\Server\CrewRetry.cs" Link="Linked\CrewRetry.cs"/>
         <Compile Include="..\SSMP\Game\Client\HeartGetUp.cs" Link="Linked\HeartGetUp.cs"/>
         <Compile Include="..\SSMP\Game\Client\HitNotes.cs" Link="Linked\HitNotes.cs"/>
         <Compile Include="..\SSMP\Game\Client\ItemGetReaction.cs" Link="Linked\ItemGetReaction.cs"/>

@@ -310,6 +310,15 @@ internal abstract class ServerManager : IServerManager {
         return _sceneHostEpochs.AddOrUpdate(sceneName, 1, (_, current) => current + 1);
     }
 
+    private static double RetryTime() =>
+        (double) System.Diagnostics.Stopwatch.GetTimestamp() / System.Diagnostics.Stopwatch.Frequency;
+
+    private void ClearRoomEntities(string scene) {
+        foreach (var pair in _entityData) {
+            if (pair.Key.Scene == scene) _entityData.TryRemove(pair.Key, out _);
+        }
+    }
+
     #region Internal server manager methods
 
     /// <summary>
@@ -660,6 +669,14 @@ internal abstract class ServerManager : IServerManager {
         var sceneHostEpoch = 0u;
 
         if (FullSynchronisation) {
+            var retry = playerData.Retry.Enter(playerData.CurrentScene, RetryTime(),
+                enterSceneList.Select(p => _playerData.TryGetValue(p.Id, out var peer) ? peer.Retry : new CrewRetry()));
+            if (retry) {
+                // Only the last reloader has untouched originals. Never replay
+                // the abandoned attempt's HP, active bits or FSMs onto them.
+                ClearRoomEntities(playerData.CurrentScene);
+                Logger.Info("Crew arena retry: discarded old snapshot and assigned a fresh runner");
+            }
             foreach (var (entityKey, entityData) in _entityData) {
                 // Check which entities are actually in the scene that the player is entering
                 if (!entityKey.Scene.Equals(playerData.CurrentScene)) {
@@ -737,7 +754,7 @@ internal abstract class ServerManager : IServerManager {
                 reliableEntityUpdateList.Add(reliableEntityUpdate);
             }
 
-            var isReturningPreviousHost = playerData.LastHostedScene == playerData.CurrentScene;
+            var isReturningPreviousHost = retry || playerData.LastHostedScene == playerData.CurrentScene;
             var shouldDemoteCurrentHost = alreadyPlayersInScene && isReturningPreviousHost;
             makeEnteringPlayerHost = !alreadyPlayersInScene || isReturningPreviousHost;
 
@@ -879,6 +896,11 @@ internal abstract class ServerManager : IServerManager {
 
             // Check whether there is any animation info to be stored
             if (animationInfos.Count != 0) {
+                // AnimationManager sends Death via the animation stream, not SetDeath.
+                if (FullSynchronisation && playerData.CurrentScene == CrewWave.Room &&
+                    animationInfos.Any(a => a.ClipId == (ushort) AnimationClip.Death)) {
+                    playerData.Retry.Died(RetryTime());
+                }
                 // Find the last animation clip that is not a custom clip to set as the players animation ID
                 // Since that is the last clip that the player updated
                 for (var i = animationInfos.Count - 1; i >= 0; i--) {
@@ -1353,10 +1375,9 @@ internal abstract class ServerManager : IServerManager {
 
             // If the scene is now empty, we can remove all data from stored entities in that scene
             if (isSceneNowEmpty) {
-                foreach (var keyDataPair in _entityData) {
-                    if (keyDataPair.Key.Scene == sceneName) {
-                        _entityData.TryRemove(keyDataPair.Key, out _);
-                    }
+                ClearRoomEntities(sceneName);
+                if (sceneName == CrewWave.Room) {
+                    foreach (var player in _playerData.Values) player.Retry.Clear();
                 }
             }
         }
