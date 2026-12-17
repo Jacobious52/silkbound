@@ -1395,6 +1395,12 @@ internal class Entity {
     /// host has been determined.
     /// </summary>
     public void InitializeClient(uint sceneHostEpoch = 0) {
+        // On demotion the original and every component must relinquish authority.
+        // InitializeClient alone leaves the HP poll reading the hidden original.
+        if (!_isControlled) {
+            MakeFollower(sceneHostEpoch);
+            return;
+        }
         ResetChildAnimation(sceneHostEpoch);
         _isSceneHostDetermined = true;
         if (_uninterruptedStartup) DeferredParentResets.SetActive(Object.Host, false);

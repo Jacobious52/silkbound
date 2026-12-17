@@ -1061,6 +1061,11 @@ internal partial class GamePatcher {
     /// hit while it is applied, so the camera shakes it sets off here keep to the owner's rule.
     /// </summary>
     private static void DamageEnemiesOnProcessDamageBuffer(Action<DamageEnemies> orig, DamageEnemies self) {
+        // Reject contacts before they produce hit feedback on a queued crew member.
+        if (self && global::GameManager.SilentInstance?.sceneName == CrewWave.Room) {
+            CurrentDamageBuffer(self)?.RemoveAll(r => r.Responder is HealthManager hm && hm &&
+                Entity.Entity.WaitingForCrewWave(hm.gameObject));
+        }
         // (coop) a followed copy's damage (StageBreaks): props and HitResponses only, the scene host's game hits the enemies
         if (self && Entity.Component.ThrownComponent.CopyBreakers.Contains(self)) {
             CurrentDamageBuffer(self)?.RemoveAll(r => !Entity.Component.StageBreaks.Keeps(

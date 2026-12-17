@@ -3,6 +3,14 @@ using Xunit;
 namespace BossRule.Tests;
 
 public class ArenaWaveTests {
+    [Fact]
+    public void Crew_retry_takes_the_new_active_wave_even_in_the_same_room() {
+        var received = ArenaWave.Announced("Bay_Cave_11", 2, 0);
+        Assert.Equal(0, received);
+        Assert.Equal(WaveStep.None, ArenaWave.For(true, false, 0, received, true));
+        Assert.Equal(2, ArenaWave.Announced("Bay_Fort_08", 2, 0));
+    }
+
     [Theory]
     [InlineData(0, true, false, false, true, 2f, true)]
     [InlineData(0, false, false, false, true, 2f, false)]

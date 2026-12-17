@@ -335,6 +335,7 @@ internal class BossRuleClientAddon : ClientAddon {
         SceneManager.activeSceneChanged += (_, next) => {
             _gate.Disarm();
             LureShare.Clear();
+            ArenaWaves.ResetVisit(next.name);
             StartGate.Loaded.Clear();
             _readySent = null;
             _follower.Stop();

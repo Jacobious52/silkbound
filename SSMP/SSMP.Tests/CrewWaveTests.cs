@@ -8,7 +8,8 @@ public class CrewWaveTests {
     [InlineData(true, 0, 3, false)]
     [InlineData(true, 2, 3, false)]
     [InlineData(true, 3, 0, true)]
-    [InlineData(true, 3, -1, false)]
+    [InlineData(true, 3, -1, true)]
+    [InlineData(true, 2, -1, true)]
     [InlineData(false, 0, 3, true)]
     [InlineData(false, 3, 0, false)]
     public void Guests_use_confirmed_runner_progress_and_hosts_use_local_progress(

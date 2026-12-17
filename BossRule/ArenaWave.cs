@@ -24,6 +24,11 @@ internal static class ArenaWave {
     public static bool Tracks(string room, bool? catalog) =>
         catalog == false || (catalog == true && room == CrewRoom);
 
+    // Crew announcements are the active wave, not a queued request. A retry can
+    // return to zero without ever changing scene names.
+    public static int Announced(string room, int previous, int incoming) =>
+        room == CrewRoom ? incoming : System.Math.Max(previous, incoming);
+
     // The standby states observed on the original room runner before these waves.
     public static bool MissedCrewStart(string name, string state) => (name, state) switch {
         ("Bay Pirate Hook Fly Kelp Variant" or "Bay Pirate Cannon Kelp Variant", "Fly In Ready") => true,

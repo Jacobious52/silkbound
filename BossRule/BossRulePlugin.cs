@@ -19,7 +19,7 @@ public class BossRulePlugin : BaseUnityPlugin {
     /// server refuses a friend whose version differs, since synced values travel as positions in a list built into
     /// the mod.
     /// </summary>
-    internal const string Version = "0.3.3526";
+    internal const string Version = "0.3.3527";
 
     private BossRuleClientAddon? _client;
 
@@ -37,6 +37,9 @@ public class BossRulePlugin : BaseUnityPlugin {
         Marks.Init(Config, Logger, folder);
 
         var harmony = new Harmony("bossrule");
+        if (AccessTools.TypeByName("TagDamager") is { } tag &&
+            AccessTools.Method(tag, "OnTriggerEnter2D") is { } enter)
+            harmony.Patch(enter, prefix: new HarmonyMethod(typeof(ArenaWaves), nameof(ArenaWaves.AllowCrewTag)));
         harmony.Patch(AccessTools.Method(typeof(GameManager), nameof(GameManager.SkipCutscene)),
             prefix: new HarmonyMethod(typeof(SharedSkips), nameof(SharedSkips.SkipPrefix)));
         harmony.Patch(AccessTools.Method(typeof(Fsm), nameof(Fsm.ProcessEvent), [typeof(FsmEvent), typeof(FsmEventData)]),

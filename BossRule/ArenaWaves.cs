@@ -54,6 +54,25 @@ internal static class ArenaWaves {
 
     private static readonly ConditionalWeakTable<BattleScene, Dictionary<Transform, Spawn>> Spawns = new();
 
+    // TagDamager bypasses HealthManager.Hit and uses the first TagDamageTaker.
+    // A cloned taker can lack its non-serialized owner. HealthManager.Awake adds
+    // another taker, but the trigger still finds the unbound one first.
+    private static readonly FieldInfo? TagOwner = AccessTools.TypeByName("TagDamageTaker") is { } taker
+        ? AccessTools.Field(taker, "owner") : null;
+
+    public static bool AllowCrewTag(Collider2D __0) {
+        if (GameManager.SilentInstance?.sceneName != ArenaWave.CrewRoom || __0 == null ||
+            (ArenaWins.NotSceneHost?.Invoke() != true && ArenaWins.SceneHost?.Invoke() != true)) return true;
+        var enemy = __0.GetComponentInParent<HealthManager>();
+        if (enemy == null) return true;
+        if (SSMP.Game.Client.Entity.Entity.WaitingForCrewWave(enemy.gameObject)) return false;
+        if (TagOwner?.DeclaringType is { } type && TagOwner.FieldType.IsInstanceOfType(enemy) &&
+            SSMP.Game.Client.Entity.Entity.OriginalOf(enemy.gameObject) != null &&
+            enemy.GetComponent(type) is { } receiver && TagOwner.GetValue(receiver) == null)
+            TagOwner.SetValue(receiver, enemy);
+        return true;
+    }
+
     // Capture the authored positions before combat, including the children of later, inactive waves.
     public static void RememberSpawns(BattleScene __instance) {
         var positions = Spawns.GetOrCreateValue(__instance);
@@ -271,7 +290,8 @@ internal static class ArenaWaves {
     public static void Received(string room, string text) {
         if (ArenaWave.Parse(text) is not var (path, wave) || wave < 0) return;
         NewRoom(room);
-        if (!HostWave.TryGetValue(path, out var had) || wave > had) HostWave[path] = wave;
+        HostWave.TryGetValue(path, out var had);
+        HostWave[path] = ArenaWave.Announced(room, had, wave);
         _nextLook = 0f;
     }
 
@@ -304,7 +324,11 @@ internal static class ArenaWaves {
             var path = PathOf(battle.transform);
             if (!battle.isActiveAndEnabled || !HostWave.TryGetValue(path, out var hostWave)) continue;
             // A stale out-of-range maximum would mask every subsequent valid announcement.
-            if (hostWave >= battle.waves.Count) HostWave.Remove(path);
+            if (hostWave >= battle.waves.Count) {
+                HostWave.Remove(path);
+                continue;
+            }
+            if (room == ArenaWave.CrewRoom) CrewCombatComponent.Announce(battle, hostWave);
             var started = StartGate.BattleStarted(battle);
             // The catalog interaction owns this intro. Catch up only after it has started locally.
             if (room == ArenaWave.CrewRoom && !started) continue;
@@ -371,7 +395,11 @@ internal static class ArenaWaves {
     }
 
     private static void NewRoom(string? room) {
-        if (room == _room) return;
+        if (room != _room) ResetVisit(room);
+    }
+
+    internal static void ResetVisit(string? room) {
+        _nextLook = _nextSend = 0;
         _room = room;
         HostWave.Clear();
     }

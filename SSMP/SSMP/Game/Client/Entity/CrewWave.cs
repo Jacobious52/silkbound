@@ -10,8 +10,11 @@ internal static class CrewWave {
         width is >= 0 and <= 64 && height is >= 0 and <= 64 &&
         System.Math.Abs(x) <= 64 && System.Math.Abs(y) <= 64;
 
+    public static int Confirmed(int snapshot, int announcement) =>
+        snapshot is >= 0 and <= 3 ? snapshot : announcement;
+
     public static int HitWave(bool copy, int local, int observed) =>
-        copy && observed is >= 0 and <= 3 ? observed : local;
+        !copy ? local : observed is >= 0 and <= 3 ? observed : 0;
 
     // These enemies are present and have hitboxes before their BATTLE START event.
     public static bool Waiting(int index, int current, int count) =>

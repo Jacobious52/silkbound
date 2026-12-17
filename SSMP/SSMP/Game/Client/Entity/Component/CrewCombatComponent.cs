@@ -14,7 +14,16 @@ internal sealed class CrewCombatComponent : EntityComponent {
     private readonly HealthManager _source, _target;
     private float _next;
     private bool _sawFinal;
-    private int _wave = -1;
+    private int _wave = -1, _announced = -1;
+
+    internal static void Announce(BattleScene battle, int wave) {
+        if (wave is >= 0 and <= 3 && ByBattle.TryGetValue(battle, out var state) && state.IsControlled)
+            state._announced = wave;
+    }
+
+    public override void InitializeClient(uint sceneHostEpoch) {
+        _wave = _announced = -1;
+    }
     private bool _enabled, _invincible;
     private int _layer, _direction;
     private Vector2 _size, _offset;
@@ -30,7 +39,7 @@ internal sealed class CrewCombatComponent : EntityComponent {
     }
 
     internal static int Observed(BattleScene battle) =>
-        ByBattle.TryGetValue(battle, out var state) ? state._wave : -1;
+        ByBattle.TryGetValue(battle, out var state) ? CrewWave.Confirmed(state._wave, state._announced) : -1;
 
     internal static bool SawFinal(BattleScene battle) =>
         ByBattle.TryGetValue(battle, out var state) && state._sawFinal;
