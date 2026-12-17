@@ -1436,7 +1436,8 @@ internal class ClientManager : IClientManager {
             SceneUtil.GetCurrentSceneName(),
             position,
             scale.x > 0,
-            animationClipId
+            animationClipId,
+            _animationManager.PendingArenaDeath.Consume(sceneName)
         );
     }
 

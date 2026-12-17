@@ -30,6 +30,8 @@ internal class AnimationManager {
     /// animation events are logged.
     /// </summary>
     private static bool _debugLogAnimations = false;
+
+    internal ArenaDeath PendingArenaDeath { get; } = new();
     
     /// <summary>
     /// The distance threshold for playing certain effects.
@@ -930,6 +932,7 @@ internal class AnimationManager {
     /// Deregister the game hooks for the animation manager.
     /// </summary>
     public void DeregisterHooks() {
+        PendingArenaDeath.Clear();
         SceneManager.activeSceneChanged -= OnSceneChange;
         DeregistersAnimatorHooks();
 
@@ -2146,7 +2149,14 @@ internal class AnimationManager {
             return;
         }
 
-        Logger.Debug("Client has died, sending PlayerDeath data");
+        // Death animation updates are unreliable. Carry the retry on the next
+        // reliable room entry, only for rooms containing a wave arena.
+        PendingArenaDeath.Clear();
+        if (UnityEngine.Object.FindObjectsByType<BattleScene>(FindObjectsSortMode.None)
+            .Any(b => b.waves is { Count: > 1 })) {
+            PendingArenaDeath.Record(SceneUtil.GetCurrentSceneName());
+        }
+        Logger.Debug("Client has died, sending death animation");
 
         // Let the server know that we have died
         byte[] effectInfo = [

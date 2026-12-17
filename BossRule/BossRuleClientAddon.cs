@@ -332,6 +332,10 @@ internal class BossRuleClientAddon : ClientAddon {
         };
         // Played alone (no SSMP connection) there is nobody to wait for: no gate, which needs the connection's names.
         // The room's entries are set at once, so a start before the first look arms the gate (StartGate.ArmOnStart)
+        // Discard the previous runner’s queued waves before announcing our own.
+        clientApi.ClientManager.SceneHostChangedEvent += host => {
+            if (host) ArenaWaves.ResetVisit(SceneManager.GetActiveScene().name);
+        };
         SceneManager.activeSceneChanged += (_, next) => {
             _gate.Disarm();
             LureShare.Clear();
