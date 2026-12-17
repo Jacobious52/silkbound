@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using SSMP.Util;
+using SSMP.Game.Client.Entity.Component;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -38,6 +39,7 @@ internal static class ArenaWaves {
         public bool SawLast;
         public float ClearSince = -1f;
         public bool Ending;
+        public bool Resumed;
     }
 
     private static readonly ConditionalWeakTable<BattleScene, Progress> Local = new();
@@ -199,6 +201,37 @@ internal static class ArenaWaves {
         }
     }
 
+    // After the last player holding the room dies the new runner can retain the boss
+    // but restart the arena at zero. Only resume a final wave witnessed in this battle.
+    private static bool ResumeCrew(BattleScene battle) {
+        var progress = Local.GetOrCreateValue(battle);
+        var waves = battle.waves;
+        if (progress.Resumed || waves.Count != 4 || battle.currentWave >= 3 || waves.Any(w => w == null) ||
+            !CrewCombatComponent.SawFinal(battle)) return false;
+        var final = waves[3].transform;
+        var boss = final.Find("Bay Pirate Hulk Kelp Variant");
+        bool resting = boss != null && boss.gameObject.activeInHierarchy &&
+            boss.TryGetComponent<HealthManager>(out var hp) && hp.hp > 0 && !hp.isDead &&
+            boss.GetComponents<PlayMakerFSM>().Any(f => f.FsmName == "Control" && f.ActiveStateName == "Kelp Rest");
+        bool earlierAlive = false;
+        for (var i = 0; i < 3; i++) {
+            foreach (Transform child in waves[i].transform) {
+                if (child.gameObject.activeInHierarchy) earlierAlive = true;
+            }
+        }
+        if (earlierAlive || !resting || progress.Pending != null) progress.ClearSince = -1f;
+        else if (progress.ClearSince < 0) progress.ClearSince = Time.time;
+        if (!ArenaWave.ResumeCrew(battle.currentWave, waves.Count, true, progress.Pending != null,
+                earlierAlive, resting, Time.time - progress.ClearSince)) return false;
+
+        // Reuse the game's own final wave activation and existing boss HP.
+        progress.Resumed = true;
+        battle.currentEnemies = 0;
+        battle.StartCoroutine((IEnumerator) StartWave.Invoke(battle, [3]));
+        Debug.Log("[BossRule] Resuming crew final wave after room transfer");
+        return true;
+    }
+
     private static bool RecoverFort(BattleScene battle) {
         if (battle.name != "Battle Scene" || !Local.TryGetValue(battle, out var progress) || progress.Ending)
             return false;
@@ -255,7 +288,10 @@ internal static class ArenaWaves {
             foreach (var battle in Object.FindObjectsByType<BattleScene>(FindObjectsSortMode.None)) {
                 if (battle.isActiveAndEnabled && StartGate.BattleStarted(battle) && !StartGate.BattleCompleted(battle)) {
                     if (room == "Bay_Fort_08" && RecoverFort(battle)) continue;
-                    if (room == ArenaWave.CrewRoom) WakeCrew(battle);
+                    if (room == ArenaWave.CrewRoom) {
+                        if (ResumeCrew(battle)) continue;
+                        WakeCrew(battle);
+                    }
                     else ResolveEscapedEnemy(battle);
                     SendWave(battle, battle.currentWave);
                 }
@@ -325,7 +361,8 @@ internal static class ArenaWaves {
         var room = GameManager.SilentInstance?.sceneName;
         if (room == null || ArenaWins.SceneHost?.Invoke() != true || !ArenaWave.Tracks(room, ArenaWins.CatalogRoom?.Invoke(room))) return;
         try {
-            if (room == ArenaWave.CrewRoom && !StartGate.BattleStarted(battle)) return;
+            // Never announce a queued wave before its activation delay finishes.
+            if (room == ArenaWave.CrewRoom && (!StartGate.BattleStarted(battle) || wave != battle.currentWave)) return;
             ArenaWins.Send?.Invoke(room, Prefix + ArenaWave.Message(PathOf(battle.transform), wave));
         } catch (InvalidOperationException e) {
             // SSMP's connection closed before its disconnect reached this frame (as ArenaWins)

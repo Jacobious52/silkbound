@@ -3,6 +3,18 @@ using Xunit;
 namespace BossRule.Tests;
 
 public class ArenaWaveTests {
+    [Theory]
+    [InlineData(0, true, false, false, true, 2f, true)]
+    [InlineData(0, false, false, false, true, 2f, false)]
+    [InlineData(0, true, false, true, true, 5f, false)]
+    [InlineData(0, true, false, false, false, 5f, false)]
+    [InlineData(2, true, true, false, true, 3f, false)]
+    [InlineData(3, true, false, false, true, 3f, false)]
+    [InlineData(0, true, false, false, true, 1.9f, false)]
+    public void Resume_only_a_previously_active_final_wave_after_an_empty_handover(
+        int wave, bool confirmed, bool pending, bool active, bool resting, float seconds, bool resume) =>
+        Assert.Equal(resume, ArenaWave.ResumeCrew(wave, 4, confirmed, pending, active, resting, seconds));
+
     [Fact]
     public void Only_known_stalled_setup_states_return_to_standby() {
         Assert.Equal("Fly In Ready", ArenaWave.CrewStandby("Bay Pirate Cannon Kelp Variant", "Set Hook Parameters"));

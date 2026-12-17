@@ -14,7 +14,7 @@ internal sealed class DiagnosticLog : ILogListener {
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Queue<(double time, string text)> _lines = new();
     private static readonly Regex Wave = new(@"Arena wave made: [^\r\n]*? (\d+) \(current (\d+), from ([\w.:<>]+)");
-    private static readonly Regex Whale = new(@"Whale contact local=(True|False) remote=(True|False) result=([A-Za-z0-9_]{1,32}) hp=(-?\d+)->(-?\d+)");
+    private static readonly Regex Contact = new(@"(?:Whale|Crew) contact local=(True|False) remote=(True|False) result=([A-Za-z0-9_]{1,32}) hp=(-?\d+)->(-?\d+)");
     private static readonly Regex Health = new(@"HealthManager Die was called on (host|client) entity");
     private static readonly Regex Collider = new(@"Collider of ([A-Za-z0-9 ()_-]{1,64}) enabled changed to: (True|False)");
     private static readonly Regex ExceptionType = new(@"^(?:[A-Za-z_][\w]*\.)*([A-Za-z_][\w]*Exception)\b");
@@ -26,8 +26,10 @@ internal sealed class DiagnosticLog : ILogListener {
         if (text.Contains("Arena wave made:")) {
             var m = Wave.Match(text);
             if (m.Success) line = $"Wave {m.Groups[1]} requested at wave {m.Groups[2]} via {m.Groups[3]}";
-        } else if (text.Contains("Whale contact local=")) {
-            var m = Whale.Match(text);
+        } else if (text.Contains("Crew contact blocked before wave")) {
+            line = "Crew contact blocked before wave";
+        } else if (text.Contains("Whale contact local=") || text.Contains("Crew contact local=")) {
+            var m = Contact.Match(text);
             if (m.Success) line = m.Value;
         } else if (text.Contains("HealthManager Die was called")) {
             var m = Health.Match(text);

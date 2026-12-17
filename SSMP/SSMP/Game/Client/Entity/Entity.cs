@@ -355,6 +355,12 @@ internal class Entity {
 
         _components = new Dictionary<EntityComponentType, EntityComponent>();
         HandleComponents(types);
+        if (hostObject.name == CrewWave.Boss && hostObject.transform.parent?.name == "Wave Final" &&
+            hostObject.GetComponentInParent<BattleScene>(true) is { } crew && crew.waves.Count == 4 &&
+            hostObject.TryGetComponent<BoxCollider2D>(out var body) &&
+            Object.Client.TryGetComponent<BoxCollider2D>(out var copyBody)) {
+            _components[EntityComponentType.CrewCombat] = new CrewCombatComponent(_netClient, Id, Object, crew, body, copyBody);
+        }
         if (!_hasParent && WhalePose.Matches(hostObject.scene.name, hostObject.name,
                 hostObject.transform.parent?.name, hostObject.transform.parent?.parent?.name)) {
             _components[EntityComponentType.WhalePose] = new WhalePoseComponent(_netClient, Id, Object);
@@ -435,7 +441,9 @@ internal class Entity {
         if (original == null || original.transform.parent is not { } parent ||
             !parent.TryGetComponent<BattleWave>(out var wave)) return false;
         var battle = wave.GetComponentInParent<BattleScene>(true);
-        return battle != null && CrewWave.Waiting(battle.waves.IndexOf(wave), battle.currentWave, battle.waves.Count);
+        if (battle == null) return false;
+        var current = CrewWave.HitWave(original != target, battle.currentWave, CrewCombatComponent.Observed(battle));
+        return CrewWave.Waiting(battle.waves.IndexOf(wave), current, battle.waves.Count);
     }
 
 

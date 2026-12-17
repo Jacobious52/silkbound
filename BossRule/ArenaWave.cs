@@ -39,6 +39,11 @@ internal static class ArenaWave {
         _ => null
     };
 
+    public static bool ResumeCrew(int wave, int count, bool sawFinal, bool pending, bool earlierAlive,
+        bool resting, float clearFor) =>
+        wave is >= 0 and < 3 && count == 4 && sawFinal && !pending && !earlierAlive &&
+        resting && clearFor >= 2f;
+
     // WaveEnd may run twice before the delayed StartWave coroutine updates currentWave.
     public static bool DuplicateAdvance(int current, int kicked, bool pending) =>
         pending && kicked == current + 1;

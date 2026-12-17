@@ -155,6 +155,21 @@ internal static class Marks {
                         InvincibleFromDirection = h.InvincibleFromDirection, HeadBoxes = boxes };
                 });
             }
+            if (h.name is "Bay Pirate Hulk Kelp Variant" or "Bay Pirate Hulk Kelp Variant(Clone)") {
+                TryCapture(id, "crew combat", () => {
+                    var original = SSMP.Game.Client.Entity.Entity.OriginalOf(h.gameObject) ?? h.gameObject;
+                    var battle = original.GetComponentInParent<BattleScene>(true);
+                    var box = h.GetComponent<BoxCollider2D>();
+                    enemy = enemy with {
+                        Invincible = h.IsInvincible, InvincibleFromDirection = h.InvincibleFromDirection,
+                        WaitingForWave = SSMP.Game.Client.Entity.Entity.WaitingForCrewWave(h.gameObject),
+                        RunnerWave = battle == null ? null : SSMP.Game.Client.Entity.Component.CrewCombatComponent.Observed(battle),
+                        CrewBody = box == null ? null : new MarkBox(box.name, box.gameObject.activeInHierarchy,
+                            box.enabled, box.gameObject.layer, box.bounds.center.x, box.bounds.center.y,
+                            box.bounds.size.x, box.bounds.size.y)
+                    };
+                });
+            }
             enemies.Add(enemy);
         }
     }

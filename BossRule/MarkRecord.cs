@@ -23,7 +23,8 @@ internal record MarkPlayer(string Name, string? Scene, float? X, float? Y);
 /// </summary>
 internal record MarkEnemy(string Path, int Hp, float X, float Y, IReadOnlyDictionary<string, string?> Fsms,
     float Z = 0, string? Clip = null, int? Frame = null, bool? RendererEnabled = null,
-    bool? Invincible = null, int? InvincibleFromDirection = null, IReadOnlyList<MarkBox>? HeadBoxes = null);
+    bool? Invincible = null, int? InvincibleFromDirection = null, IReadOnlyList<MarkBox>? HeadBoxes = null,
+    MarkBox? CrewBody = null, bool? WaitingForWave = null, int? RunnerWave = null);
 
 internal record MarkBox(string Name, bool Active, bool Enabled, int Layer, float X, float Y, float Width, float Height);
 

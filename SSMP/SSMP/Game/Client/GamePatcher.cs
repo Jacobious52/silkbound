@@ -1105,7 +1105,11 @@ internal partial class GamePatcher {
         HealthManager self,
         HitInstance hitInstance
     ) {
-        if (Entity.Entity.WaitingForCrewWave(self.gameObject)) return IHitResponder.Response.None;
+        if (Entity.Entity.WaitingForCrewWave(self.gameObject)) {
+            if (self.name is CrewWave.Boss or "Bay Pirate Hulk Kelp Variant(Clone)")
+                Logger.Info("Crew contact blocked before wave");
+            return IHitResponder.Response.None;
+        }
         var (source, first) = (_hitSource, _hitIsFirst);
         _hitSource = hitInstance.Source;
         _hitIsFirst = hitInstance.IsFirstHit;
@@ -1134,6 +1138,9 @@ internal partial class GamePatcher {
         IHitResponder.HitResponse response = IHitResponder.Response.None;
         try {
             response = orig(self, hitInstance);
+            if (self && taker && self.name is CrewWave.Boss or "Bay Pirate Hulk Kelp Variant(Clone)") {
+                Logger.Info($"Crew contact local={local} remote={remote} result={response.response} hp={hp}->{taker.hp}");
+            }
             if (self && taker && self.name is "Head" or "Head(Clone)" &&
                 self.transform.Find("Head Collider Submerge") != null) {
                 Logger.Info($"Whale contact local={local} remote={remote} result={response.response} hp={hp}->{taker.hp}");

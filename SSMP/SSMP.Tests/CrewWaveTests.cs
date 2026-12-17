@@ -5,6 +5,27 @@ namespace SSMP.Tests;
 
 public class CrewWaveTests {
     [Theory]
+    [InlineData(true, 0, 3, false)]
+    [InlineData(true, 2, 3, false)]
+    [InlineData(true, 3, 0, true)]
+    [InlineData(true, 3, -1, false)]
+    [InlineData(false, 0, 3, true)]
+    [InlineData(false, 3, 0, false)]
+    public void Guests_use_confirmed_runner_progress_and_hosts_use_local_progress(
+        bool copy, int local, int observed, bool blocked) =>
+        Assert.Equal(blocked, CrewWave.Waiting(3, CrewWave.HitWave(copy, local, observed), 4));
+
+    [Fact]
+    public void Validate_the_wave_and_collision_shape_before_applying_either() {
+        Assert.True(CrewWave.ValidCombat(3, 11, 3, 4, -1, 2));
+        Assert.False(CrewWave.ValidCombat(4, 11, 3, 4, -1, 2));
+        Assert.False(CrewWave.ValidCombat(3, 32, 3, 4, -1, 2));
+        Assert.False(CrewWave.ValidCombat(3, 11, -1, 4, -1, 2));
+        Assert.False(CrewWave.ValidCombat(3, 11, 3, float.NaN, -1, 2));
+        Assert.False(CrewWave.ValidCombat(3, 11, 3, 4, -1, float.PositiveInfinity));
+    }
+
+    [Theory]
     [InlineData(1, 0, 4, true)]
     [InlineData(2, 1, 4, true)]
     [InlineData(3, 2, 4, true)]
