@@ -45,17 +45,17 @@ internal static class ArenaWins {
     // Allow for scene setup and host transfer, then stop sending.
     public static void PlayerEntered() {
         if (GameManager.SilentInstance?.sceneName != "Bay_Armada") return;
-        _replays = 3;
+        _replays = 4;
         _nextReplay = Time.unscaledTime + 0.5f;
     }
 
     private static void ReplayRoute(string room) {
         if (_replays == 0 || Time.unscaledTime < _nextReplay || SceneHost?.Invoke() != true) return;
-        _replays--;
+        var pass = 4 - _replays--;
         _nextReplay = Time.unscaledTime + 2f;
         foreach (var battle in Object.FindObjectsByType<BattleScene>(FindObjectsSortMode.None)) {
             var path = PathOf(battle.transform);
-            if (!ArenaEnd.ReplayRoute(room, path, StartGate.BattleCompleted(battle), StartGate.BattleStarted(battle))) continue;
+            if (!ArenaEnd.ReplayRoute(room, path, StartGate.BattleCompleted(battle), StartGate.BattleStarted(battle), pass)) continue;
             try {
                 Send?.Invoke(room, Prefix + path);
             } catch (InvalidOperationException e) {

@@ -42,6 +42,7 @@ internal class BossRuleClientAddon : ClientAddon {
     public override uint ApiVersion => 1;
 
     public override void Initialize(IClientApi clientApi) {
+        clientApi.CommandManager.RegisterCommand(new TeleportHost(clientApi, () => _connected));
         var sender = clientApi.NetClient.GetNetworkSender<BossPacketId>(this);
         var receiver = clientApi.NetClient.GetNetworkReceiver<BossPacketId>(this, BossPacket.Create);
         receiver.RegisterPacketHandler<WaitStatus>(BossPacketId.WaitStatus, packet => {

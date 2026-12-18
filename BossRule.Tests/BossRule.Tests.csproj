@@ -19,6 +19,7 @@
         <Compile Include="..\BossRule\CaravanRule.cs" Link="CaravanRule.cs"/>
         <Compile Include="..\BossRule\TollRule.cs" Link="TollRule.cs"/>
         <Compile Include="..\BossRule\ArenaWave.cs" Link="ArenaWave.cs"/>
+        <Compile Include="..\BossRule\TeleportRule.cs" Link="TeleportRule.cs"/>
         <Compile Include="..\BossRule\ReadyWait.cs" Link="ReadyWait.cs"/>
         <Compile Include="..\BossRule\BossCatalog.cs" Link="BossCatalog.cs"/>
         <Compile Include="..\BossRule\FightTracker.cs" Link="FightTracker.cs"/>

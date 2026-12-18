@@ -3,13 +3,25 @@ using Xunit;
 namespace BossRule.Tests;
 
 public class ArenaEndTests {
+    [Theory]
+    [InlineData("Battle Scene A", 0)]
+    [InlineData("Battle Scene B", 1)]
+    public void Each_route_requires_its_own_finished_battle(string path, int first) {
+        for (int pass = 0; pass < 4; pass++) {
+            Assert.Equal(pass >= first && pass < first + 3, ArenaEnd.ReplayRoute("Bay_Armada", path, true, false, pass));
+            Assert.False(ArenaEnd.ReplayRoute("Bay_Armada", path, false, false, pass));
+            Assert.False(ArenaEnd.ReplayRoute("Bay_Armada", path, false, true, pass));
+            Assert.False(ArenaEnd.ReplayRoute("Bay_Armada", path, true, true, pass));
+            Assert.False(ArenaEnd.ReplayRoute("other", path, true, false, pass));
+        }
+    }
+
     [Fact]
-    public void Only_a_finished_first_battle_can_restore_the_route() {
-        Assert.True(ArenaEnd.ReplayRoute("Bay_Armada", "Battle Scene A", true, false));
-        Assert.False(ArenaEnd.ReplayRoute("Bay_Armada", "Battle Scene A", false, false));
-        Assert.False(ArenaEnd.ReplayRoute("Bay_Armada", "Battle Scene A", true, true));
-        Assert.False(ArenaEnd.ReplayRoute("Bay_Armada", "Battle Scene B", true, false));
-        Assert.False(ArenaEnd.ReplayRoute("other", "Battle Scene A", true, false));
+    public void Returning_guest_restores_second_route_once_even_if_wave_zero_restarted() {
+        var won = ArenaEnd.ReplayRoute("Bay_Armada", "Battle Scene B", true, false, 1);
+        Assert.Equal(ArenaStep.End, ArenaEnd.For(true, false, won));
+        Assert.Equal(ArenaStep.None, ArenaEnd.For(false, true, won));
+        Assert.False(ArenaEnd.ReplayRoute("Bay_Armada", "Other", true, false, 1));
     }
 
     // Greymoor_04 in the friend's game: started by the friend's own walk-in, its waves counting SSMP's hidden originals
