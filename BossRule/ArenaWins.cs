@@ -38,6 +38,38 @@ internal static class ArenaWins {
     private static string? _room;
     private static float _nextLook;
     private static readonly RoomCatalog Rooms = new();
+    private static int _replays;
+    private static float _nextReplay;
+
+    // A returning guest has fresh scenery and missed the one-shot win.
+    // Allow for scene setup and host transfer, then stop sending.
+    public static void PlayerEntered() {
+        if (GameManager.SilentInstance?.sceneName != "Bay_Armada") return;
+        _replays = 3;
+        _nextReplay = Time.unscaledTime + 0.5f;
+    }
+
+    private static void ReplayRoute(string room) {
+        if (_replays == 0 || Time.unscaledTime < _nextReplay || SceneHost?.Invoke() != true) return;
+        _replays--;
+        _nextReplay = Time.unscaledTime + 2f;
+        foreach (var battle in Object.FindObjectsByType<BattleScene>(FindObjectsSortMode.None)) {
+            var path = PathOf(battle.transform);
+            if (!ArenaEnd.ReplayRoute(room, path, StartGate.BattleCompleted(battle), StartGate.BattleStarted(battle))) continue;
+            try {
+                Send?.Invoke(room, Prefix + path);
+            } catch (InvalidOperationException e) {
+                Debug.Log($"[BossRule] Arena win replay failed: {e.Message}");
+            }
+        }
+    }
+
+    public static void ResetVisit(string? room) {
+        _room = room;
+        Won.Clear();
+        _replays = 0;
+        _nextLook = 0;
+    }
 
     /// <summary>
     /// Prefix on <c>BattleScene.DoEndBattle</c>: the scene host's game tells the room's other players its arena is won.
@@ -66,6 +98,7 @@ internal static class ArenaWins {
     public static void Tick() {
         var room = GameManager.SilentInstance?.sceneName;
         NewRoom(room);
+        if (room == "Bay_Armada") ReplayRoute(room);
         if (room == null || Time.unscaledTime < _nextLook || NotSceneHost?.Invoke() != true ||
             Rooms.Skipped(room, CatalogRoom)) return;
         _nextLook = Time.unscaledTime + 0.5f;

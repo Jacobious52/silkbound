@@ -67,7 +67,10 @@ internal class BossRuleClientAddon : ClientAddon {
         });
         // A player who comes into this room learns that this game has its boss (they missed the first word); one who
         // leaves it, or the game, has to say so again
-        clientApi.ClientManager.PlayerEnterSceneEvent += _ => _readySent = null;
+        clientApi.ClientManager.PlayerEnterSceneEvent += _ => {
+            _readySent = null;
+            ArenaWins.PlayerEntered();
+        };
         clientApi.ClientManager.PlayerLeaveSceneEvent += player => StartGate.Loaded.Forget(player.Id);
         clientApi.ClientManager.PlayerDisconnectEvent += player => StartGate.Loaded.Forget(player.Id);
         _sendReady = scene => sender.SendSingleData(BossPacketId.BossReady, new BossReady { Scene = scene });
@@ -340,6 +343,7 @@ internal class BossRuleClientAddon : ClientAddon {
             _gate.Disarm();
             LureShare.Clear();
             ArenaWaves.ResetVisit(next.name);
+            ArenaWins.ResetVisit(next.name);
             StartGate.Loaded.Clear();
             _readySent = null;
             _follower.Stop();

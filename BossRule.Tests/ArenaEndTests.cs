@@ -3,6 +3,15 @@ using Xunit;
 namespace BossRule.Tests;
 
 public class ArenaEndTests {
+    [Fact]
+    public void Only_a_finished_first_battle_can_restore_the_route() {
+        Assert.True(ArenaEnd.ReplayRoute("Bay_Armada", "Battle Scene A", true, false));
+        Assert.False(ArenaEnd.ReplayRoute("Bay_Armada", "Battle Scene A", false, false));
+        Assert.False(ArenaEnd.ReplayRoute("Bay_Armada", "Battle Scene A", true, true));
+        Assert.False(ArenaEnd.ReplayRoute("Bay_Armada", "Battle Scene B", true, false));
+        Assert.False(ArenaEnd.ReplayRoute("other", "Battle Scene A", true, false));
+    }
+
     // Greymoor_04 in the friend's game: started by the friend's own walk-in, its waves counting SSMP's hidden originals
     // (0.3.16's softlock); the host's win reaches it
     [Fact]

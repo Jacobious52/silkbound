@@ -163,6 +163,16 @@ internal sealed class Rebind {
                 return;
             }
 
+            // A hit or scripted sequence can release the hero after GoDown.
+            // Keep the cocoon and rescue position together until the server replies.
+            if (HeroController.SilentInstance is { } downHero &&
+                RebindRule.RestoreHold(_expiredSent || Spectate.Leaving || downHero.cState.dead ||
+                    downHero.cState.transitioning || downHero.cState.hazardRespawning,
+                    downHero.acceptingInput, downHero.controlReqlinquished, downHero.damageMode == DamageMode.NO_DAMAGE)) {
+                Spectate.Hold(downHero, _client);
+                downHero.transform.position = _downAt;
+            }
+
             // (coop) with no window (0, the default) a down lasts until a friend frees them or they let go: Jump held
             _letGoHeld = InputHandler.Instance is { } input && input.inputActions.Jump.IsPressed ? _letGoHeld + Time.unscaledDeltaTime : 0f;
             var windowOver = Settings.RebindWindowSeconds > 0 && Time.unscaledTime >= _windowEnd;
