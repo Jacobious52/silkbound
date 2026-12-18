@@ -1,6 +1,15 @@
 namespace SSMP.Game.Client.Entity;
 
 internal static class CrewWave {
+    public const string Armada = "Bay_Armada";
+
+    public static bool ArmadaEntry(string name, string state) => (name, state) switch {
+        ("Bay Pirate Hookshot (3)" or "Bay Pirate Hookshot (4)" or "Bay Pirate Hulk", "Jump In BG Setup") => true,
+        ("Bay Pirate Bomber", "Jump In Setup") => true,
+        ("Bay Pirate Cannon", "Fly In Ready") => true,
+        _ => false
+    };
+
     public const string Room = "Bay_Cave_11";
 
     public const string Boss = "Bay Pirate Hulk Kelp Variant";

@@ -4,6 +4,65 @@ namespace BossRule.Tests;
 
 public class ArenaWaveTests {
     [Fact]
+    public void Late_follower_waits_for_local_activation_even_at_default_index_zero() {
+        Assert.True(ArenaWave.WaitingForActivation(-1, -1, false));
+        Assert.True(ArenaWave.WaitingForActivation(0, -1, false));
+        Assert.True(ArenaWave.WaitingForActivation(0, 0, true));
+        Assert.False(ArenaWave.WaitingForActivation(0, 0, false));
+        Assert.True(ArenaWave.WaitingForActivation(2, 1, false));
+        Assert.False(ArenaWave.WaitingForActivation(2, 2, false));
+    }
+
+    [Theory]
+    [InlineData("BATTLE START", "Enter", true)]
+    [InlineData("BATTLE START", "Standby", false)]
+    [InlineData("BATTLE START", null, false)]
+    [InlineData("FINISHED", "Enter", false)]
+    public void Signal_must_leave_the_waiting_state(string trigger, string? destination, bool allowed) =>
+        Assert.Equal(allowed, ArenaWave.EntryTransition("Standby", trigger, destination));
+
+    [Fact]
+    public void A_continuously_hidden_waiter_gets_one_retry_after_three_seconds() {
+        var wait = new EntryWait();
+        Assert.False(wait.Retry("Wait", false, 5));
+        Assert.False(wait.Retry("Wait", false, 7.99f));
+        Assert.True(wait.Retry("Wait", false, 8));
+        Assert.False(wait.Retry("Wait", false, 15));
+    }
+
+    [Fact]
+    public void A_visible_enemy_cannot_be_restarted_when_it_disappears_again() {
+        var wait = new EntryWait();
+        Assert.False(wait.Retry("Wait", false, 0));
+        Assert.False(wait.Retry(null, true, 1));
+        Assert.False(wait.Retry("Wait", false, 2));
+        Assert.False(wait.Retry("Wait", false, 10));
+    }
+
+    [Fact]
+    public void A_state_change_or_missing_transition_resets_the_timer() {
+        var wait = new EntryWait();
+        Assert.False(wait.Retry("Wait", false, 0));
+        Assert.False(wait.Retry("Ready", false, 3));
+        Assert.False(wait.Retry(null, false, 4));
+        Assert.False(wait.Retry("Ready", false, 6));
+        Assert.True(wait.Retry("Ready", false, 9));
+    }
+
+    [Fact]
+    public void Entry_retry_waits_for_the_actual_wave_start() {
+        Assert.True(ArenaWave.CanRetryEntry(0, 0, false, 2, 4));
+        Assert.True(ArenaWave.CanRetryEntry(3, 3, false, 1, 4));
+        Assert.False(ArenaWave.CanRetryEntry(0, -1, false, 2, 4));
+        Assert.False(ArenaWave.CanRetryEntry(0, 0, true, 2, 4));
+        Assert.False(ArenaWave.CanRetryEntry(0, 1, true, 1, 4));
+        Assert.False(ArenaWave.CanRetryEntry(0, 0, false, 0, 4));
+        Assert.True(ArenaWave.CanRetryEntry(0, 0, false, 2, 1));
+        Assert.False(ArenaWave.CanRetryEntry(1, 1, false, 2, 1));
+        Assert.False(ArenaWave.CanRetryEntry(0, 0, false, 2, 0));
+    }
+
+    [Fact]
     public void Crew_retry_takes_the_new_active_wave_even_in_the_same_room() {
         var received = ArenaWave.Announced("Bay_Cave_11", 2, 0);
         Assert.Equal(0, received);

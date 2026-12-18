@@ -5,6 +5,17 @@ namespace SSMP.Tests;
 
 public class CrewWaveTests {
     [Theory]
+    [InlineData("Bay Pirate Hookshot (3)", "Jump In BG Setup", true)]
+    [InlineData("Bay Pirate Hookshot (4)", "Jump In BG Setup", true)]
+    [InlineData("Bay Pirate Hookshot (3)", "Attack", false)]
+    [InlineData("Bay Pirate Hookshot (1)", "Jump In BG Setup", false)]
+    [InlineData("Bay Pirate Hulk", "Jump In BG Setup", true)]
+    [InlineData("Bay Pirate Bomber", "Jump In Setup", true)]
+    [InlineData("Bay Pirate Cannon", "Fly In Ready", true)]
+    public void Only_authored_waiting_states_receive_start(string name, string state, bool expected) =>
+        Assert.Equal(expected, CrewWave.ArmadaEntry(name, state));
+
+    [Theory]
     [InlineData(true, 0, 3, false)]
     [InlineData(true, 2, 3, false)]
     [InlineData(true, 3, 0, true)]

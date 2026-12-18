@@ -49,6 +49,16 @@ internal static class ArenaWave {
         wave is >= 0 and < 3 && count == 4 && sawFinal && !pending && !earlierAlive &&
         resting && clearFor >= 2f;
 
+    public static bool CanRetryEntry(int wave, int kicked, bool pending, int enemies, int count) =>
+        wave >= 0 && wave < count && wave == kicked && !pending && enemies > 0;
+
+    // Index zero is also the default before the first wave's coroutine runs.
+    public static bool WaitingForActivation(int requested, int activated, bool pending) =>
+        pending || requested < 0 || requested != activated;
+
+    public static bool EntryTransition(string state, string? trigger, string? destination) =>
+        trigger == "BATTLE START" && !string.IsNullOrEmpty(destination) && destination != state;
+
     // WaveEnd may run twice before the delayed StartWave coroutine updates currentWave.
     public static bool DuplicateAdvance(int current, int kicked, bool pending) =>
         pending && kicked == current + 1;
@@ -76,5 +86,26 @@ internal static class ArenaWave {
     public static (string Path, int Wave)? Parse(string text) {
         var bar = text.LastIndexOf('|');
         return bar > 0 && int.TryParse(text.Substring(bar + 1), out var wave) ? (text.Substring(0, bar), wave) : null;
+    }
+}
+
+// A new wave activation or an authority change starts a fresh observation.
+// Once visible, a later disappearance may be a normal combat move.
+internal sealed class EntryWait {
+    private string? _state;
+    private float _since;
+    private bool _finished;
+
+    public bool Retry(string? waitingState, bool visible, float now) {
+        if (visible) _finished = true;
+        if (_finished) return false;
+        if (waitingState == null || waitingState != _state) {
+            _state = waitingState;
+            _since = now;
+            return false;
+        }
+        if (now - _since < 3f) return false;
+        _finished = true;
+        return true;
     }
 }

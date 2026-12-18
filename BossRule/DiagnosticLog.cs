@@ -26,6 +26,8 @@ internal sealed class DiagnosticLog : ILogListener {
         if (text.Contains("Arena wave made:")) {
             var m = Wave.Match(text);
             if (m.Success) line = $"Wave {m.Groups[1]} requested at wave {m.Groups[2]} via {m.Groups[3]}";
+        } else if (text.Contains("[BossRule] Retrying BATTLE START for ")) {
+            line = "Retried missed arena entry";
         } else if (text.Contains("Crew contact blocked before wave")) {
             line = "Crew contact blocked before wave";
         } else if (text.Contains("Whale contact local=") || text.Contains("Crew contact local=")) {

@@ -1635,6 +1635,8 @@ internal class Entity {
         Thrown?.HandsOver();
 
         var restartOnEnable = _fsms.Host.Select(fsm => fsm.Fsm.RestartOnEnable).ToArray();
+        var armada = Object.Client.activeSelf && global::GameManager.SilentInstance?.sceneName == CrewWave.Armada &&
+                     Object.Host.GetComponentInParent<BattleScene>(true)?.name == "Battle Scene B";
         var clientActiveForCrew = Object.Client.activeSelf && WaitingForCrewWave(Object.Host);
         List<int>? enterAgain = null;
         for (var fsmIndex = 0; fsmIndex < _fsms.Host.Count; fsmIndex++) {
@@ -1665,8 +1667,8 @@ internal class Entity {
             // state is entered again too (TakeoverStates)
             // During a transfer, entering a queued crew member's setup state on an
             // inactive object can strand it in Init when the next BATTLE START arrives.
-            if (clientActiveForCrew &&
-                CrewWave.RestoreAfterEnable(fsm.FsmName, snapshot.CurrentState)) {
+            if ((clientActiveForCrew && CrewWave.RestoreAfterEnable(fsm.FsmName, snapshot.CurrentState)) ||
+                (armada && fsm.FsmName == "Control" && CrewWave.ArmadaEntry(Object.Host.name, snapshot.CurrentState))) {
                 (enterAgain ??= []).Add(fsmIndex);
                 fsm.Fsm.RestartOnEnable = false;
                 fsm.Fsm.Started = true;
