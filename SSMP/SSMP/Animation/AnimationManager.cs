@@ -2149,13 +2149,11 @@ internal class AnimationManager {
             return;
         }
 
-        // Death animation updates are unreliable. Carry the retry on the next
-        // reliable room entry, only for rooms containing a wave arena.
-        PendingArenaDeath.Clear();
-        if (UnityEngine.Object.FindObjectsByType<BattleScene>(FindObjectsSortMode.None)
-            .Any(b => b.waves is { Count: > 1 })) {
-            PendingArenaDeath.Record(SceneUtil.GetCurrentSceneName());
-        }
+        // The next reliable entry can identify a shared retry even if the
+        // death animation was dropped or both loads overlap.
+        PendingArenaDeath.Record(SceneUtil.GetCurrentSceneName(),
+            UnityEngine.Object.FindObjectsByType<BattleScene>(FindObjectsSortMode.None)
+                .Any(b => b.waves is { Count: > 1 }));
         Logger.Debug("Client has died, sending death animation");
 
         // Let the server know that we have died

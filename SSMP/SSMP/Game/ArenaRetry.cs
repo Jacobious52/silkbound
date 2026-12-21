@@ -13,7 +13,10 @@ internal static class RoomEntryFlags {
 
 internal sealed class ArenaDeath {
     private string? _scene;
-    public void Record(string scene) => _scene = scene;
+    // This encounter runs entirely through PlayMaker. Its final death reaction
+    // can survive a takeover even though both heroes have since respawned.
+    public void Record(string scene, bool multiWave) =>
+        _scene = multiWave || scene == "Bay_Treasure_Island" ? scene : null;
     public void Clear() => _scene = null;
 
     public bool Consume(string scene) {

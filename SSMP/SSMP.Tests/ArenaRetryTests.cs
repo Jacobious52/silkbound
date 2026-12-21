@@ -4,6 +4,44 @@ using Xunit;
 namespace SSMP.Tests;
 
 public class ArenaRetryTests {
+    [Fact]
+    public void Scripted_boss_needs_both_respawns_before_discarding_the_death_state() {
+        const string scene = "Bay_Treasure_Island";
+        var first = new ArenaRetry();
+        var second = new ArenaRetry();
+        var a = new ArenaDeath();
+        var b = new ArenaDeath();
+        a.Record(scene, false);
+        b.Record(scene, false);
+        b.Record(scene, false); // Rebind expired
+        first.Leave();
+        Assert.False(first.Enter(scene, a.Consume(scene), 1, [second]));
+        second.Leave();
+        Assert.True(second.Enter(scene, b.Consume(scene), 6, [first]));
+        Assert.False(second.Enter(scene, b.Consume(scene), 7, [first]));
+    }
+
+    [Fact]
+    public void A_single_return_and_an_ordinary_entry_leave_the_live_boss_alone() {
+        const string scene = "Bay_Treasure_Island";
+        var first = new ArenaRetry();
+        var second = new ArenaRetry();
+        var death = new ArenaDeath();
+        death.Record(scene, false);
+        Assert.False(first.Enter(scene, death.Consume(scene), 1, [second]));
+        Assert.False(second.Enter(scene, false, 6, [first]));
+    }
+
+    [Fact]
+    public void An_unrelated_room_without_waves_is_not_a_retry() {
+        var death = new ArenaDeath();
+        death.Record("other", false);
+        Assert.False(death.Consume("other"));
+        death.Record("Bay_Treasure_Island", false);
+        Assert.False(death.Consume("other"));
+        Assert.False(death.Consume("Bay_Treasure_Island"));
+    }
+
     [Theory]
     [InlineData("Bay_Cave_11")]
     [InlineData("Bay_Fort_12")]
@@ -12,8 +50,8 @@ public class ArenaRetryTests {
         var first = new ArenaRetry();
         var last = new ArenaRetry();
         var death = new ArenaDeath();
-        death.Record(room);
-        death.Record(room);
+        death.Record(room, true);
+        death.Record(room, true);
         Assert.False(first.Enter(room, death.Consume(room), 7, [last]));
         Assert.False(death.Consume(room));
         last.Leave();
@@ -47,10 +85,10 @@ public class ArenaRetryTests {
     [Fact]
     public void A_different_respawn_room_or_disconnect_consumes_the_death() {
         var death = new ArenaDeath();
-        death.Record("a");
+        death.Record("a", true);
         Assert.False(death.Consume("b"));
         Assert.False(death.Consume("a"));
-        death.Record("a");
+        death.Record("a", true);
         death.Clear();
         Assert.False(death.Consume("a"));
     }
