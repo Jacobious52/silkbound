@@ -18,6 +18,14 @@ internal record WaitResult(bool Allowed, IReadOnlyList<string> Missing, int Pres
 /// The waiting rule: a listed boss fight starts only when every connected player is in its area. Unity-free.
 /// </summary>
 internal static class WaitRule {
+    // The CATCH interaction is reachable from outside the NPC's own collider.
+    // Both room owners recorded the same stationary intro at (295, 57.78).
+    // Count the adjacent approach and jump height, never the entire island.
+    public static bool InPirateIntro(string scene, string flag, float x, float y) =>
+        scene == "Bay_Treasure_Island" && flag == "silkbound:bayPirateBossFinal" &&
+        Math.Abs(x - 295f) <= 11f && Math.Abs(y - 57.78f) <= 6f;
+
+
     public static WaitResult Evaluate(IReadOnlyCollection<PlayerPresence> players) {
         var connected = players.Where(p => p.Connected).ToList();
         var missing = connected.Where(p => !p.InArea).Select(p => p.Name)

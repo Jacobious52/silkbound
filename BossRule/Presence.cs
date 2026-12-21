@@ -40,7 +40,8 @@ internal static class Presence {
     /// </summary>
     public static IReadOnlyCollection<PlayerPresence> Collect(BossEntry entry, IClientManager client, List<Collider2D> area) {
         var anywhere = entry.Area.Kind != "trigger" || area.Count == 0;
-        bool Inside(Vector3 p) => anywhere || area.Any(c => c != null && Contains(ArenaBounds(c), p));
+        bool Inside(Vector3 p) => anywhere || area.Any(c => c != null && Contains(ArenaBounds(c), p)) ||
+            WaitRule.InPirateIntro(entry.Scene, entry.Flag, p.x, p.y);
 
         var hero = HeroController.instance;
         var players = new List<PlayerPresence> {

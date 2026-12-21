@@ -3,6 +3,25 @@ using Xunit;
 namespace BossRule.Tests;
 
 public class WaitRuleTests {
+    private static bool Near(float x, float y) =>
+        WaitRule.InPirateIntro("Bay_Treasure_Island", "silkbound:bayPirateBossFinal", x, y);
+
+    [Theory]
+    [InlineData(290.215f, 56.569f, 291.525f, 56.569f)]
+    [InlineData(285.919f, 56.569f, 290.215f, 61.456f)]
+    public void Both_captured_intro_pairs_are_present(float x, float y, float otherX, float otherY) =>
+        Assert.True(WaitRule.Evaluate(new[] { P(1, "A", true, Near(x, y)),
+            P(2, "B", true, Near(otherX, otherY)) }).Allowed);
+
+    [Fact]
+    public void The_intro_does_not_admit_a_distant_friend_or_affect_another_fight() {
+        Assert.False(WaitRule.Evaluate(new[] { P(1, "A", true, Near(290, 57)),
+            P(2, "B", true, Near(260, 57)) }).Allowed);
+        Assert.False(Near(290, 43));
+        Assert.False(WaitRule.InPirateIntro("other", "silkbound:bayPirateBossFinal", 290, 57));
+        Assert.False(WaitRule.InPirateIntro("Bay_Treasure_Island", "other", 290, 57));
+    }
+
     private static PlayerPresence P(ushort id, string name, bool connected, bool inArea) => new(id, name, connected, inArea);
 
     [Fact]
