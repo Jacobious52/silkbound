@@ -981,6 +981,7 @@ internal class ClientManager : IClientManager {
 
             // Whether there were players in the scene or not, we have now determined whether
             // we are the scene host
+            _entityManager.FinishEntry(alreadyInScene.SceneHostEpoch);
             _sceneHostDetermined = true;
         }
     }
@@ -1168,11 +1169,7 @@ internal class ClientManager : IClientManager {
             return;
         }
 
-        if (hostTransfer.Demote) {
-            _entityManager.InitializeSceneClient(hostTransfer.SceneHostEpoch);
-        } else {
-            _entityManager.BecomeSceneHost(hostTransfer.SceneHostEpoch);
-        }
+        _entityManager.TransferRole(hostTransfer.SceneHostEpoch, hostTransfer.Demote);
     }
 
     /// <summary>
@@ -1439,7 +1436,8 @@ internal class ClientManager : IClientManager {
             SceneUtil.GetCurrentSceneName(),
             position,
             scale.x > 0,
-            animationClipId
+            animationClipId,
+            _animationManager.PendingArenaDeath.Consume(sceneName)
         );
     }
 

@@ -1061,6 +1061,11 @@ internal partial class GamePatcher {
     /// hit while it is applied, so the camera shakes it sets off here keep to the owner's rule.
     /// </summary>
     private static void DamageEnemiesOnProcessDamageBuffer(Action<DamageEnemies> orig, DamageEnemies self) {
+        // Reject contacts before they produce hit feedback on a queued crew member.
+        if (self && global::GameManager.SilentInstance?.sceneName == CrewWave.Room) {
+            CurrentDamageBuffer(self)?.RemoveAll(r => r.Responder is HealthManager hm && hm &&
+                Entity.Entity.WaitingForCrewWave(hm.gameObject));
+        }
         // (coop) a followed copy's damage (StageBreaks): props and HitResponses only, the scene host's game hits the enemies
         if (self && Entity.Component.ThrownComponent.CopyBreakers.Contains(self)) {
             CurrentDamageBuffer(self)?.RemoveAll(r => !Entity.Component.StageBreaks.Keeps(
@@ -1105,6 +1110,11 @@ internal partial class GamePatcher {
         HealthManager self,
         HitInstance hitInstance
     ) {
+        if (Entity.Entity.WaitingForCrewWave(self.gameObject)) {
+            if (self.name is CrewWave.Boss or "Bay Pirate Hulk Kelp Variant(Clone)")
+                Logger.Info("Crew contact blocked before wave");
+            return IHitResponder.Response.None;
+        }
         var (source, first) = (_hitSource, _hitIsFirst);
         _hitSource = hitInstance.Source;
         _hitIsFirst = hitInstance.IsFirstHit;
@@ -1133,6 +1143,9 @@ internal partial class GamePatcher {
         IHitResponder.HitResponse response = IHitResponder.Response.None;
         try {
             response = orig(self, hitInstance);
+            if (self && taker && self.name is CrewWave.Boss or "Bay Pirate Hulk Kelp Variant(Clone)") {
+                Logger.Info($"Crew contact local={local} remote={remote} result={response.response} hp={hp}->{taker.hp}");
+            }
             if (self && taker && self.name is "Head" or "Head(Clone)" &&
                 self.transform.Find("Head Collider Submerge") != null) {
                 Logger.Info($"Whale contact local={local} remote={remote} result={response.response} hp={hp}->{taker.hp}");

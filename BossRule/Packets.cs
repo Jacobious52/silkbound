@@ -31,7 +31,8 @@ internal enum BossPacketId {
     LurePlace,
     RideTrip,
     HeroShown,
-    PlayerScene
+    PlayerScene,
+    HostTravel
 }
 
 internal abstract class BossPacket : IPacketData {
@@ -79,6 +80,7 @@ internal abstract class BossPacket : IPacketData {
         BossPacketId.HeroShown => new PacketDataCollection<HeroShown>(),
         // (Silkbound) the scene and map zone a player is in, for the teammate markers' cross-scene direction
         BossPacketId.PlayerScene => new PacketDataCollection<PlayerScene>(),
+        BossPacketId.HostTravel => new PacketDataCollection<HostTravel>(),
         _ => new Outcome()
     };
 
@@ -741,5 +743,26 @@ internal class PlayerScene : BossPacket {
         AnchorScene = packet.ReadString();
         AnchorX = packet.ReadFloat();
         AnchorY = packet.ReadFloat();
+    }
+}
+
+internal sealed class HostTravel : BossPacket {
+    public ushort Guest;
+    public ushort Request;
+    public string Scene = "";
+    public string Gate = "";
+
+    public override void WriteData(IPacket packet) {
+        packet.Write(Guest);
+        packet.Write(Request);
+        packet.Write(Scene);
+        packet.Write(Gate);
+    }
+
+    public override void ReadData(IPacket packet) {
+        Guest = packet.ReadUShort();
+        Request = packet.ReadUShort();
+        Scene = packet.ReadString();
+        Gate = packet.ReadString();
     }
 }

@@ -310,6 +310,15 @@ internal abstract class ServerManager : IServerManager {
         return _sceneHostEpochs.AddOrUpdate(sceneName, 1, (_, current) => current + 1);
     }
 
+    private static double RetryTime() =>
+        (double) System.Diagnostics.Stopwatch.GetTimestamp() / System.Diagnostics.Stopwatch.Frequency;
+
+    private void ClearRoomEntities(string scene) {
+        foreach (var pair in _entityData) {
+            if (pair.Key.Scene == scene) _entityData.TryRemove(pair.Key, out _);
+        }
+    }
+
     #region Internal server manager methods
 
     /// <summary>
@@ -600,7 +609,7 @@ internal abstract class ServerManager : IServerManager {
         playerData.Scale = playerEnterScene.Scale;
         playerData.AnimationId = playerEnterScene.AnimationClipId;
 
-        OnClientEnterScene(playerData);
+        OnClientEnterScene(playerData, playerEnterScene.ArenaRetry);
         SendChangesSinceJoin(playerData);
 
         try {
@@ -614,7 +623,8 @@ internal abstract class ServerManager : IServerManager {
     /// Method that handles a player entering a scene.
     /// </summary>
     /// <param name="playerData">The ServerPlayerData corresponding to the player.</param>
-    private void OnClientEnterScene(ServerPlayerData playerData) {
+    /// <param name="arenaRetry">Whether this entry follows a death in the same wave arena.</param>
+    private void OnClientEnterScene(ServerPlayerData playerData, bool arenaRetry) {
         var enterSceneList = new List<ClientPlayerEnterScene>();
         var alreadyPlayersInScene = false;
 
@@ -660,6 +670,14 @@ internal abstract class ServerManager : IServerManager {
         var sceneHostEpoch = 0u;
 
         if (FullSynchronisation) {
+            var retry = playerData.Retry.Enter(playerData.CurrentScene, arenaRetry, RetryTime(),
+                enterSceneList.Select(p => _playerData.TryGetValue(p.Id, out var peer) ? peer.Retry : new ArenaRetry()));
+            if (retry) {
+                // Only the last reloader has untouched originals. Never replay
+                // the abandoned attempt's HP, active bits or FSMs onto them.
+                ClearRoomEntities(playerData.CurrentScene);
+                Logger.Info($"Arena retry in {playerData.CurrentScene}: discarded old snapshot and assigned a fresh runner");
+            }
             foreach (var (entityKey, entityData) in _entityData) {
                 // Check which entities are actually in the scene that the player is entering
                 if (!entityKey.Scene.Equals(playerData.CurrentScene)) {
@@ -737,7 +755,7 @@ internal abstract class ServerManager : IServerManager {
                 reliableEntityUpdateList.Add(reliableEntityUpdate);
             }
 
-            var isReturningPreviousHost = playerData.LastHostedScene == playerData.CurrentScene;
+            var isReturningPreviousHost = retry || playerData.LastHostedScene == playerData.CurrentScene;
             var shouldDemoteCurrentHost = alreadyPlayersInScene && isReturningPreviousHost;
             makeEnteringPlayerHost = !alreadyPlayersInScene || isReturningPreviousHost;
 
@@ -1293,6 +1311,7 @@ internal abstract class ServerManager : IServerManager {
         // It can happen that enter scene data arrives earlier than the leave scene packet, in which case this will
         // not be true, and we don't want to set the current scene (which is now already something else) to empty
         if (playerData.CurrentScene == sceneName) {
+            playerData.Retry.Leave();
             playerData.CurrentScene = "";
         }
 
@@ -1353,11 +1372,7 @@ internal abstract class ServerManager : IServerManager {
 
             // If the scene is now empty, we can remove all data from stored entities in that scene
             if (isSceneNowEmpty) {
-                foreach (var keyDataPair in _entityData) {
-                    if (keyDataPair.Key.Scene == sceneName) {
-                        _entityData.TryRemove(keyDataPair.Key, out _);
-                    }
-                }
+                ClearRoomEntities(sceneName);
             }
         }
 

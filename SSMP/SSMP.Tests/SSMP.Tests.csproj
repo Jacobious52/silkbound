@@ -30,9 +30,12 @@
         <Compile Include="..\SSMP\Game\Client\Entity\TakeoverBodies.cs" Link="Linked\TakeoverBodies.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\TakeoverStates.cs" Link="Linked\TakeoverStates.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\TakeoverBattleEnemies.cs" Link="Linked\TakeoverBattleEnemies.cs"/>
+        <Compile Include="..\SSMP\Game\Client\Entity\CrewWave.cs" Link="Linked\CrewWave.cs"/>
+        <Compile Include="..\SSMP\Game\Client\Entity\RoomAssignment.cs" Link="Linked\RoomAssignment.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\LateEffects.cs" Link="Linked\LateEffects.cs"/>
         <Compile Include="..\SSMP\Game\Client\Entity\GrabHandover.cs" Link="Linked\GrabHandover.cs"/>
         <Compile Include="..\SSMP\Game\Server\EntityRunners.cs" Link="Linked\EntityRunners.cs"/>
+        <Compile Include="..\SSMP\Game\ArenaRetry.cs" Link="Linked\ArenaRetry.cs"/>
         <Compile Include="..\SSMP\Game\Client\HeartGetUp.cs" Link="Linked\HeartGetUp.cs"/>
         <Compile Include="..\SSMP\Game\Client\HitNotes.cs" Link="Linked\HitNotes.cs"/>
         <Compile Include="..\SSMP\Game\Client\ItemGetReaction.cs" Link="Linked\ItemGetReaction.cs"/>

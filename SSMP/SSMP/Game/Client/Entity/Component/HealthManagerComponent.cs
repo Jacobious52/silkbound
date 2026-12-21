@@ -466,6 +466,12 @@ internal class HealthManagerComponent : EntityComponent {
     private bool SendHealth(HealthManager observedHealthManager) {
         var newHp = observedHealthManager.hp;
         if (newHp != _lastHp) {
+            // Damage tags can lower a guest copy's HP without going through Hit.
+            // Do not carry that loss into the next wave or a room takeover.
+            if (IsControlled && newHp < _lastHp && Entity.WaitingForCrewWave(observedHealthManager.gameObject)) {
+                ApplyHp(_lastHp, triggerHostDeath: false);
+                return false;
+            }
             if (IsControlled && newHp > _lastHp) {
                 if (_hasPendingControlledHealCorrection) {
                     if (Time.unscaledTime >= _pendingControlledHealCorrectionAt) {
@@ -775,6 +781,9 @@ internal class HealthManagerComponent : EntityComponent {
                 }
                 return;
             }
+
+            if (!isControlled && newHp < previousHp && GameObject.Host != null &&
+                Entity.WaitingForCrewWave(GameObject.Host)) return;
 
             // (coop) The change goes onto this game's current health, so a hit of its own that it has not sent yet
             // (its health below the last sent) stays, and the last sent moves only by the change, so the next frame

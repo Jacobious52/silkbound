@@ -355,6 +355,12 @@ internal class Entity {
 
         _components = new Dictionary<EntityComponentType, EntityComponent>();
         HandleComponents(types);
+        if (hostObject.name == CrewWave.Boss && hostObject.transform.parent?.name == "Wave Final" &&
+            hostObject.GetComponentInParent<BattleScene>(true) is { } crew && crew.waves.Count == 4 &&
+            hostObject.TryGetComponent<BoxCollider2D>(out var body) &&
+            Object.Client.TryGetComponent<BoxCollider2D>(out var copyBody)) {
+            _components[EntityComponentType.CrewCombat] = new CrewCombatComponent(_netClient, Id, Object, crew, body, copyBody);
+        }
         if (!_hasParent && WhalePose.Matches(hostObject.scene.name, hostObject.name,
                 hostObject.transform.parent?.name, hostObject.transform.parent?.parent?.name)) {
             _components[EntityComponentType.WhalePose] = new WhalePoseComponent(_netClient, Id, Object);
@@ -427,6 +433,19 @@ internal class Entity {
     }
 
     public static GameObject? OriginalOf(GameObject copy) => Originals.TryGetValue(copy, out var original) ? original : null;
+
+    // A guest's clone has no parent. Resolve its stage in the authored wave hierarchy.
+    internal static bool WaitingForCrewWave(GameObject target) {
+        if (global::GameManager.SilentInstance?.sceneName != CrewWave.Room) return false;
+        var original = OriginalOf(target) ?? target;
+        if (original == null || original.transform.parent is not { } parent ||
+            !parent.TryGetComponent<BattleWave>(out var wave)) return false;
+        var battle = wave.GetComponentInParent<BattleScene>(true);
+        if (battle == null) return false;
+        var current = CrewWave.HitWave(original != target, battle.currentWave, CrewCombatComponent.Observed(battle));
+        return CrewWave.Waiting(battle.waves.IndexOf(wave), current, battle.waves.Count);
+    }
+
 
     /// <summary>
     /// (Silkbound 0.3.27) What a room object that follows an enemy's part (FollowTransform, FollowRotation) follows in a
@@ -1376,6 +1395,12 @@ internal class Entity {
     /// host has been determined.
     /// </summary>
     public void InitializeClient(uint sceneHostEpoch = 0) {
+        // On demotion the original and every component must relinquish authority.
+        // InitializeClient alone leaves the HP poll reading the hidden original.
+        if (!_isControlled) {
+            MakeFollower(sceneHostEpoch);
+            return;
+        }
         ResetChildAnimation(sceneHostEpoch);
         _isSceneHostDetermined = true;
         if (_uninterruptedStartup) DeferredParentResets.SetActive(Object.Host, false);
@@ -1623,6 +1648,9 @@ internal class Entity {
         Thrown?.HandsOver();
 
         var restartOnEnable = _fsms.Host.Select(fsm => fsm.Fsm.RestartOnEnable).ToArray();
+        var armada = Object.Client.activeSelf && global::GameManager.SilentInstance?.sceneName == CrewWave.Armada &&
+                     Object.Host.GetComponentInParent<BattleScene>(true)?.name == "Battle Scene B";
+        var clientActiveForCrew = Object.Client.activeSelf && WaitingForCrewWave(Object.Host);
         List<int>? enterAgain = null;
         for (var fsmIndex = 0; fsmIndex < _fsms.Host.Count; fsmIndex++) {
             var fsm = _fsms.Host[fsmIndex];
@@ -1650,6 +1678,16 @@ internal class Entity {
             // (coop, 0.3.23) A coroutine an entered action starts is refused while the original is inactive, with a
             // logged error and no exception: Coral_02's Pilgrim BellThrower's Patrol walk, so it stood still. That
             // state is entered again too (TakeoverStates)
+            // During a transfer, entering a queued crew member's setup state on an
+            // inactive object can strand it in Init when the next BATTLE START arrives.
+            if ((clientActiveForCrew && CrewWave.RestoreAfterEnable(fsm.FsmName, snapshot.CurrentState)) ||
+                (armada && fsm.FsmName == "Control" && CrewWave.ArmadaEntry(Object.Host.name, snapshot.CurrentState))) {
+                (enterAgain ??= []).Add(fsmIndex);
+                fsm.Fsm.RestartOnEnable = false;
+                fsm.Fsm.Started = true;
+                continue;
+            }
+
             var refused = false;
             void Refused(string message, string _, LogType type) =>
                 refused |= type == LogType.Error && TakeoverStates.RefusedCoroutine(message);

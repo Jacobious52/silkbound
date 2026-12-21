@@ -4,6 +4,14 @@ namespace BossRule.Tests;
 
 public class RebindRuleTests {
     [Fact]
+    public void Repair_a_released_cocoon_only_while_waiting_for_rescue() {
+        Assert.True(RebindRule.RestoreHold(false, true, false, false));
+        Assert.True(RebindRule.RestoreHold(false, false, true, false));
+        Assert.False(RebindRule.RestoreHold(false, false, true, true));
+        Assert.False(RebindRule.RestoreHold(true, true, false, false));
+    }
+
+    [Fact]
     public void A_death_with_a_friend_up_goes_down() => Assert.True(RebindRule.MayGoDown(true, false, true, 0, 1));
 
     [Fact]

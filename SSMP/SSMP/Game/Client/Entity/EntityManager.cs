@@ -78,6 +78,16 @@ internal class EntityManager {
     /// Whether the client's role (host vs client) has been determined for the current scene.
     /// </summary>
     private bool _sceneRoleDetermined;
+    private readonly RoomAssignment _assignment = new();
+
+    internal void TransferRole(uint epoch, bool demote) => ApplyTransfer(_assignment.Transfer(epoch, demote));
+    internal void FinishEntry(uint epoch) => ApplyTransfer(_assignment.Enter(epoch));
+
+    private void ApplyTransfer((uint Epoch, bool Demote)? transfer) {
+        if (transfer is not { } role) return;
+        if (role.Demote) InitializeSceneClient(role.Epoch);
+        else if (!IsSceneHost) BecomeSceneHost(role.Epoch);
+    }
 
     /// <summary>
     /// Gets all currently registered active entities.
@@ -358,7 +368,10 @@ internal class EntityManager {
     public void InitializeSceneClient(uint sceneHostEpoch = 0) {
         Logger.Info($"We are scene client, taking control of all registered entities (epoch {sceneHostEpoch})");
         IsSceneHost = false;
-        foreach (var entity in _entities.Values) entity.InitializeClient(sceneHostEpoch);
+        foreach (var entity in _entities.Values) {
+            // A delegated runner stays in charge of its own enemy.
+            if (!Runs(entity)) entity.InitializeClient(sceneHostEpoch);
+        }
         _sceneRoleDetermined = true;
         ResolveStartupSpawns();
         DrainPendingUpdates();
@@ -829,6 +842,9 @@ internal class EntityManager {
     /// Clears all the registered entities, and resets static components.
     /// </summary>
     private void ClearEntities() {
+        _assignment.Reset();
+        IsSceneHost = false;
+        _sceneRoleDetermined = false;
         _startupSpawns.Clear();
         _runners.Clear();
         _picked.Clear();

@@ -28,6 +28,19 @@ internal class BossRuleServerAddon : ServerAddon {
         _api = serverApi;
         _sender = serverApi.NetServer.GetNetworkSender<BossPacketId>(this);
         var receiver = serverApi.NetServer.GetNetworkReceiver<BossPacketId>(this, BossPacket.Create);
+        receiver.RegisterPacketHandler<HostTravel>(BossPacketId.HostTravel, (id, packet) => {
+            // Guests can only ask. Only the host can supply its own current room.
+            if (id != 0) {
+                _sender.SendCollectionData(BossPacketId.HostTravel,
+                    new HostTravel { Guest = id, Request = packet.Request }, (ushort) 0);
+            } else if (packet.Guest != 0 && serverApi.ServerManager.GetPlayer(packet.Guest) != null) {
+                if (serverApi.ServerManager.GetPlayer(0)?.CurrentScene != packet.Scene)
+                    packet.Scene = packet.Gate = "";
+                var guest = packet.Guest;
+                packet.Guest = 0; // Only the host receives a nonzero guest id asking for a gate.
+                _sender.SendCollectionData(BossPacketId.HostTravel, packet, guest);
+            }
+        });
         receiver.RegisterPacketHandler<WaitStatus>(BossPacketId.WaitStatus, (_, packet) => {
             var inRoom = InRoom(packet.Scene);
             if (inRoom.Length > 0) _sender.SendSingleData(BossPacketId.WaitStatus, packet, inRoom);

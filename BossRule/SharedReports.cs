@@ -86,7 +86,7 @@ internal static class SharedReports {
             ["build"] = BossRulePlugin.Version, ["mark"] = id, ["scene"] = scene, ["sceneHost"] = host,
             ["arenas"] = JArray.FromObject(UnityEngine.Object.FindObjectsByType<BattleScene>(FindObjectsSortMode.None)
                 .Select(b => new { b.name, started = StartGate.BattleStarted(b), completed = StartGate.BattleCompleted(b),
-                    b.currentWave, b.currentEnemies, b.enemiesToNext,
+                    b.currentWave, b.currentEnemies, b.enemiesToNext, waveStatus = ArenaWaves.WaveStatus(b),
                     waves = b.waves?.Select(w => w == null ? null : new { w.name, children = w.transform.childCount }) })),
             ["enemies"] = JArray.FromObject(enemies),
             ["timeline"] = JArray.FromObject(Events.Select(e => new { ago = now - e.time, e.kind })),

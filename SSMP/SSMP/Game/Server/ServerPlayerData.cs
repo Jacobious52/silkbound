@@ -59,6 +59,8 @@ internal class ServerPlayerData : IServerPlayer {
     /// </summary>
     public string? LastHostedScene { get; set; }
 
+    internal ArenaRetry Retry { get; } = new();
+
     /// <summary>
     /// Reference of the authorized list for checking whether this player is authorized.
     /// </summary>
